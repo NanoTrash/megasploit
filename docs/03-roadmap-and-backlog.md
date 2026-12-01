@@ -9,7 +9,7 @@
 - Создан `exploit/unix/webapp/wp_breeze_gravatar_upload` и документация в topic branch `module/cve-2026-3844-breeze-gravatar-upload`.
 - Подтверждены PHP Meterpreter, выполнение команды в сессии, patched negative control, повторный запуск, FileDropper cleanup и unreachable target behavior.
 - Ruby syntax, RuboCop, msftidy, msftidy_docs пройдены.
-- Topic branch опубликована в `NanoTrash/metasploit-framework`; commit `152de12bb4`. Ветка `0 behind / 1 ahead` относительно `upstream/master`, повторный duplicate search вернул `total_count: 0`.
+- Topic branch опубликована в `NanoTrash/metasploit-framework`; commits `152de12bb4` и `b4f02be39c`. Ветка `3 behind / 2 ahead` после последнего fetch; новые upstream changes относятся только к Commvault и общей metadata. Перед PR требуется синхронизация и повторный duplicate search (`total_count: 0` на момент review). Дополнительный [pre-flight review](../research/CVE-2026-3844-review.md) исправил PR template, переносимость lab и failure paths.
 - [PR draft](../research/CVE-2026-3844-pr.md) содержит reviewer steps, реальное evidence, untested limits и AI disclosure. Следующее действие — открыть PR в Rapid7 и перейти к сопровождению review. Merge ещё не выполнялся и не заявляется.
 - Rails UI остаётся отложенным до начального review первого модуля.
 
