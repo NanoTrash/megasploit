@@ -1,0 +1,255 @@
+# Megasploit Web: продукт и архитектура
+
+## 1. Продуктовая идея
+
+Megasploit Web — control plane для Metasploit, а не обёртка над текстовой консолью. Приложение должно помогать оператору:
+
+- видеть доступные instances, workspaces, модули, jobs и sessions;
+- понимать параметры, риски и текущее состояние операций;
+- запускать только разрешённые действия против утверждённых целей;
+- сохранять результаты и аудит;
+- превращать повторяемые безопасные процедуры в runbooks.
+
+`msfconsole` остаётся инструментом разработчика и отладки. Web UI не стремится дублировать каждую команду.
+
+## 2. Релизная функциональность
+
+### v0.1 — Read-only foundation
+
+- Email/password authentication, базовые роли и защищённая сессия.
+- Подключение одного Metasploit instance с проверкой TLS и health status.
+- Dashboard: доступность, версия, активные jobs/sessions, последние ошибки синхронизации.
+- Каталог модулей: поиск, фильтры по типу/platform/rank, просмотр metadata.
+- Read-only workspaces, jobs и sessions.
+- Настройки retention и базовый audit событий приложения.
+- Нет запуска exploit/auxiliary, интерактивных sessions и scheduler.
+
+### v0.2 — Controlled execution
+
+- Target scopes: разрешённые CIDR/hosts и ограничения портов/протоколов там, где применимо.
+- Форма параметров модуля с типами, обязательными полями, defaults и описаниями.
+- Запуск `module.check` и разрешённых auxiliary/exploit-модулей в background.
+- Явное подтверждение state-changing запуска с отображением модуля, цели и побочных эффектов.
+- Отслеживание job/uuid, результатов, остановка поддерживаемой задачи и сохранение истории.
+- RBAC и per-scope authorization, concurrency limits и полный audit.
+- Эксплуатация отключена конфигурацией по умолчанию до настройки scope и политики.
+
+### v0.3 — Safe automation
+
+- Runbooks из ограниченного набора поддерживаемых действий.
+- Версионирование runbooks, dry-run и preview параметров.
+- Approval gates перед state-changing шагами.
+- Ограничение parallelism, stop conditions, timeout и ручная отмена.
+- Scheduler только для явно одобренных неразрушающих проверок в первой версии.
+- Уведомления и экспорт отчёта без секретов.
+
+### v1.0 — Operational release
+
+- Несколько instances и надёжная синхронизация после недоступности.
+- Accessibility audit, обновляемый UI kit и законченная документация.
+- Backup/restore, retention, monitoring, alerting и upgrade runbook.
+- Security review, dependency scanning, integration/system tests и signed release process при наличии инфраструктуры.
+
+### После v1.0
+
+Интерактивные sessions, SSO/LDAP, организации, distributed workers и plugin SDK требуют отдельного design/security review и не входят в MVP.
+
+## 3. UX и информационная архитектура
+
+Основная навигация:
+
+1. **Dashboard** — состояние системы и действия, требующие внимания.
+2. **Modules** — поиск, фильтры, карточка модуля, metadata, документация и запуск по правам.
+3. **Workspaces** — hosts/services/vulnerabilities в объёме, доступном через API.
+4. **Runs** — очередь, активные/завершённые запуски, результат и связанные события.
+5. **Sessions** — read-only список в MVP, без web terminal.
+6. **Runbooks** — сценарии, версии, approvals и история применения.
+7. **Scopes** — разрешённые цели и политики.
+8. **Audit** — кто, когда, с какими параметрами и результатом инициировал действие.
+9. **Settings** — пользователи, instances, secrets status, retention и политики.
+
+Принципы дизайна:
+
+- Спокойная тёмная тема, нейтральные поверхности и один акцентный цвет; статус никогда не кодируется только цветом.
+- Светлая тема и responsive layout после стабилизации компонентов; desktop-first для рабочих таблиц.
+- Единые component primitives: page header, status badge, filter bar, data table, detail panel, confirmation dialog, empty/error/loading states.
+- Поиск и фильтры доступны с клавиатуры; заметные focus states, semantic HTML и WCAG AA contrast.
+- В карточке запуска сначала видны цель, модуль, риск и обязательные параметры; advanced options скрыты по умолчанию.
+- Длинные значения и console output не ломают layout. Output считается небезопасными данными и экранируется.
+- Деструктивное подтверждение содержит конкретное действие и цель, а не универсальное «Are you sure?».
+- Нет бесконечных spinner: отображаются последняя синхронизация, задержка и доступные действия.
+
+До реализации подготовить low-fidelity wireframes для Dashboard, Module Details, New Run, Run Details и Runbook Editor. Сначала проверить сценарии на 3–5 пользователях или хотя бы провести самостоятельные task-based walkthroughs с записью результатов.
+
+## 4. Архитектура
+
+### ADR-001: модульный монолит и JSON-RPC
+
+**Статус:** принято на этапе планирования, подтвердить read-only spike.
+
+```text
+Browser
+   │ HTTPS / Hotwire
+   ▼
+Rails Web ───────────────┐
+   │                     │
+   ▼                     ▼
+PostgreSQL          Background Jobs
+(данные Megasploit)       │
+                          ▼
+                    Isolated RPC Adapter
+                          │ HTTPS + Bearer token
+                          ▼
+                    Metasploit JSON-RPC
+                          │
+                          ▼
+                    Metasploit / its DB
+```
+
+Решения:
+
+- **Ruby on Rails modular monolith.** Домены разделяются namespace/service boundaries, но развёртываются как одно приложение. Микросервисы преждевременны.
+- **Hotwire (Turbo + Stimulus).** Серверный рендеринг, Turbo Streams для изменения статусов; Stimulus только для локальной интерактивности. SPA не требуется.
+- **PostgreSQL.** Основное хранилище приложения и, при выборе соответствующего queue backend, фоновых задач.
+- **Background jobs.** Предпочтителен поддерживаемый Rails-native backend выбранной версии Rails, например Solid Queue. Redis/Sidekiq добавляется только при доказанной потребности.
+- **JSON-RPC через HTTPS.** Поддерживает search/execution/results/jobs/sessions и `db.*` методы. MessagePack RPC — запасной вариант после сравнения.
+- **REST Web Service — не основной execution API.** Он предназначен для взаимодействия с data models; не смешивать его назначение с JSON-RPC.
+- **Нет прямых записей в базу Metasploit.** Состояние меняется через поддерживаемый API. Прямой read-only доступ рассматривается только как отдельный ADR при доказанных ограничениях RPC.
+- **Нет `system`, backticks или shell wrapper для `msfconsole`.** Браузер не передаёт командную строку и произвольное имя RPC-метода.
+
+Альтернативы: MessagePack RPC остаётся совместимой заменой внутри adapter; запуск resource scripts и прямой доступ к БД отклонены для MVP из-за более слабого контроля контракта и изоляции.
+
+Официальные источники:
+
+- [Metasploit JSON-RPC](https://docs.metasploit.com/docs/using-metasploit/advanced/RPC/how-to-use-metasploit-json-rpc.html)
+- [Metasploit MessagePack RPC](https://docs.metasploit.com/docs/using-metasploit/advanced/RPC/how-to-use-metasploit-messagepack-rpc.html)
+- [Metasploit Web Service](https://docs.metasploit.com/docs/using-metasploit/advanced/metasploit-web-service.html)
+- [Rapid7 Acceptance Guidelines: automation belongs outside Framework](https://docs.metasploit.com/docs/development/maintainers/process/guidelines-for-accepting-modules-and-enhancements.html)
+
+## 5. Граница интеграции
+
+Весь RPC-доступ сосредоточен в отдельном адаптере, например `MsfIntegration::Client`. Контроллеры не знают JSON-RPC payloads.
+
+Логический контракт адаптера:
+
+- health/version и workspaces;
+- search и подробные metadata модулей;
+- check/execute;
+- running stats/results/acknowledge;
+- jobs/sessions и поддерживаемые stop operations.
+
+На read-only spike необходимо подтвердить актуальные имена и форматы endpoints для metadata/options, а не проектировать формы по предположениям.
+
+Подтверждённые официальной документацией методы включают `module.search`, `module.check`, `module.execute`, `module.running_stats`, `module.results`, `module.ack`, `job.list`, `session.list`, `session.stop`, `db.status` и `db.workspaces`.
+
+### Правила клиента
+
+- Небольшие connection/read timeouts, ограниченные retries только для безопасных read operations.
+- Для execute не повторять запрос вслепую после неоднозначного timeout: сначала reconciliation по uuid/job id и состоянию Metasploit.
+- TLS verification обязательна; self-signed certificate добавляется явно в trust store, а не отключает проверку глобально.
+- Bearer token передаётся только в Authorization header, никогда в query string.
+- Список разрешённых RPC-вызовов и валидация параметров находятся на сервере.
+- В ответах Rails API/UI отсутствуют токены, произвольные внутренние stack traces и непроверенные RPC params.
+- Совместимость фиксируется contract tests для поддерживаемых версий Metasploit.
+
+### Жизненный цикл запуска
+
+1. Пользователь выбирает модуль и цель; сервер повторно проверяет роль, scope и политику.
+2. Создаётся `ModuleRun` с нормализованными параметрами и уникальным idempotency key.
+3. Для state-changing действия фиксируется подтверждение пользователя и snapshot рисков модуля.
+4. Background job вызывает RPC и сохраняёт `job_id`/`uuid`.
+5. Отдельный polling/reconciliation процесс получает состояние с ограниченным backoff.
+6. Результат и события сохраняются транзакционно; UI обновляется через Turbo Stream.
+7. `module.ack` вызывается только после durable сохранения результата, чтобы не терять данные и не накапливать result resources в Metasploit.
+8. При перезапуске приложения незавершённые записи сверяются с Metasploit. Неоднозначное состояние получает `unknown`, а не автоматически `failed` или повторный запуск.
+
+Внутренние состояния: `queued`, `dispatching`, `running`, `completed`, `failed`, `cancel_requested`, `cancelled`, `unknown`. Пользовательские подписи не должны обещать успех до получения фактического результата.
+
+## 6. Модель данных Megasploit
+
+| Сущность | Назначение |
+|---|---|
+| `User` | Аутентификация и глобальный статус пользователя |
+| `RoleAssignment` | Роль admin/operator/viewer и область полномочий |
+| `MsfInstance` | Endpoint, TLS settings reference, версия и health; не сам plaintext token |
+| `TargetScope` | Разрешённые сети/hosts, политики и владельцы |
+| `WorkspaceMirror` | Ссылка на Metasploit workspace и время синхронизации |
+| `ModuleSnapshot` | Кеш metadata/version для каталога и исторического контекста |
+| `ModuleRun` | Кто/что/где запустил, параметры, uuid/job_id, состояние |
+| `RunEvent` | Изменения состояния, timestamps и безопасные diagnostics |
+| `MsfSessionSnapshot` | Исторический read-only снимок session, не Rails session |
+| `Runbook` / `RunbookVersion` | Владелец, определение и неизменяемые опубликованные версии |
+| `Approval` | Подтверждение конкретной версии и конкретного запуска |
+| `AuditEvent` | Append-only действия пользователей и системы |
+
+Секреты не сохранять в обычных текстовых колонках, params snapshots или logs. Токены instances хранятся через механизм шифрования Rails либо внешний secret store; выбор фиксируется ADR до v0.1. Encryption keys находятся вне БД и репозитория.
+
+Hosts, services, vulnerabilities и loot принадлежат Metasploit. Megasploit хранит только необходимые ссылки/снимки, чтобы не создавать второй несогласованный источник истины.
+
+## 7. Модель безопасности
+
+### Обязательные controls до первого execution
+
+- **RBAC:** admin управляет конфигурацией, operator запускает разрешённые действия, viewer только читает.
+- **Server-side scope enforcement:** любое целевое значение проверяется при создании и повторно перед dispatch. Нельзя полагаться на disabled fields или JavaScript.
+- **Корректный парсинг адресов:** IPv4/IPv6, CIDR, hostname resolution и повторная проверка resolved address. Не использовать строковый prefix как проверку сети.
+- **Policy by module/action:** тип модуля и риск учитываются отдельно; exploit включён только явной политикой.
+- **Подтверждение:** перед state-changing действием показываются модуль, цель, payload-related настройки при наличии, заявленные side effects и scope.
+- **Allowlist операций:** нет generic RPC endpoint, произвольного console и автоматической цепочки модулей.
+- **Rate/concurrency limits:** глобальные, per-instance и per-user; ограничение размера output и количества целей.
+- **Audit:** аутентификация, изменение scope/политик, запуск/остановка, approval и выгрузки фиксируются без секретов.
+- **Web security:** Rails CSRF, secure cookies, CSP, escaping untrusted output, защита от clickjacking и безопасные redirects.
+- **Network isolation:** RPC слушает loopback или выделенную private network; не публикуется напрямую в интернет.
+- **Secrets:** rotation, минимальные права, redaction logs и запрет попадания токенов в exceptions/audit.
+
+### Дополнительные controls для runbooks
+
+- Неизменяемая опубликованная версия; изменение runbook не меняет уже одобренный запуск незаметно.
+- Approval привязан к версии, параметрам, scope и сроку действия.
+- Нет неявного расширения scope при hostname resolution или пользовательском вводе.
+- Scheduler не может обходить RBAC/approval; отозванный scope блокирует будущие запуски.
+- Stop condition и ручная отмена видны оператору.
+
+## 8. Нефункциональные требования
+
+- MVP: одна команда, один instance, до 5 одновременных module runs по умолчанию; лимит настраивается после нагрузочной проверки.
+- Каталог модулей кешируется с версией instance и ручной/автоматической инвалидацией.
+- Все сетевые вызовы имеют timeouts; деградация Metasploit не блокирует Rails web процесс.
+- Состояние runs доступно после deploy/restart; workers поддерживают graceful shutdown.
+- Часовые пояса хранятся в UTC, отображаются локально.
+- Retention и удаление result/output настраиваются; audit удаляется только по отдельной политике.
+- Логи структурированы, содержат correlation ID и не содержат RPC Authorization, target credentials или session secrets.
+
+## 9. Проверка архитектуры
+
+### Read-only spike
+
+На реальном лабораторном Metasploit:
+
+- запустить JSON-RPC с authentication и TLS;
+- выполнить health, search, metadata/options и workspaces запросы;
+- проверить invalid token, expired/self-signed certificate behavior, timeout и большой ответ;
+- записать фактические request/response schemas без секретов;
+- сравнить JSON и MessagePack только если JSON-RPC не покрывает потребности.
+
+### v0.1 acceptance
+
+- Пользователь входит, добавляет instance без сохранения токена в открытом виде и видит реальные modules/workspaces.
+- Недоступность RPC даёт понятный статус и не роняет приложение.
+- Contract tests и одна реальная integration проверка выполняются в CI или документированном лабораторном pipeline.
+
+### v0.2 acceptance
+
+- Operator не может запустить модуль вне scope или поднять свои права через params.
+- Успешный check, patched/negative result, RPC timeout, restart worker и остановка задачи проверены на лабораторном instance.
+- Повторный HTTP request не создаёт нежелательный второй запуск.
+- Audit позволяет восстановить картину действия без раскрытия секретов.
+
+## 10. Что не оптимизируем заранее
+
+- Собственный RPC protocol, GraphQL, микросервисы и Kubernetes.
+- Отдельный frontend framework и сложный client-side state.
+- Универсальный DSL для произвольных действий.
+- Масштабирование на сотни instances до появления соответствующих пользователей и замеров.
+
+Сначала — надёжный вертикальный срез: login → instance → module search → controlled check → durable result → audit.
