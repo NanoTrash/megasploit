@@ -7,7 +7,7 @@ Megasploit — рабочее название проекта с двумя са
 
 Проект создаётся для пользы сообщества ИБ, развития инженерной экспертизы и формирования проверяемого портфолио. Публикация PR не гарантирует merge: решение принимают maintainers Rapid7.
 
-> Статус: первый локальный MVP проверен. Модуль [CVE-2026-3844](research/CVE-2026-3844.md) создаёт PHP Meterpreter на Breeze 2.4.4, корректно определяет patched 2.4.5 и удаляет uploaded file через `FileDropper`. RuboCop, msftidy и docs lint пройдены. Следующий этап — публикация fork/PR; Rails UI начинается после завершения этого вертикального MVP.
+> Статус: первый локальный MVP проверен и ветка опубликована в `NanoTrash/metasploit-framework`. Модуль [CVE-2026-3844](research/CVE-2026-3844.md) создаёт PHP Meterpreter на Breeze 2.4.4, корректно определяет patched 2.4.5 и удаляет uploaded file через `FileDropper`. RuboCop, msftidy и docs lint пройдены. [PR draft](research/CVE-2026-3844-pr.md) готов к отправке в Rapid7; Rails UI начинается после начального review.
 
 ## С чего начать
 
