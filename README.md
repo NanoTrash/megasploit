@@ -20,6 +20,8 @@ Megasploit — рабочее название проекта с двумя са
 
 Реализация Web UI: [`web/README.md`](web/README.md) — актуальные версии, настройка PostgreSQL и JSON-RPC, запуск, конфигурация и проверки.
 
+Ручная проверка первого модуля: [`research/CVE-2026-3844-manual-verification.md`](research/CVE-2026-3844-manual-verification.md) — пошаговые команды, ожидаемые результаты, negative controls и cleanup.
+
 Рабочие шаблоны:
 
 - [Карточка кандидата на модуль](docs/templates/module-candidate.md)
