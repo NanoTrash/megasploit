@@ -11,8 +11,8 @@
 - Ruby syntax, RuboCop, msftidy, msftidy_docs пройдены.
 - Topic branch опубликована в `NanoTrash/metasploit-framework`; commits `152de12bb4` и `b4f02be39c`. Ветка `3 behind / 2 ahead` после последнего fetch; новые upstream changes относятся только к Commvault и общей metadata. Перед PR требуется синхронизация и повторный duplicate search (`total_count: 0` на момент review). Дополнительный [pre-flight review](../research/CVE-2026-3844-review.md) исправил PR template, переносимость lab и failure paths.
 - [PR draft](../research/CVE-2026-3844-pr.md) содержит reviewer steps, реальное evidence, untested limits и AI disclosure. Следующее действие — открыть PR в Rapid7 и перейти к сопровождению review. Merge ещё не выполнялся и не заявляется.
-- Rails read-only срез реализован в `web/`: Rails authentication, live dashboard, module search/details, JSON-RPC adapter, Tailwind UI и RSpec. Проверены реальные RPC, browser workflows и security tooling. Перед production остаются hardening, deployment, background sync и role-specific execution controls.
-- Следующий этап по Track A: открыть PR после синхронизации и личного review `Scenarios`. По Track B: подготовить production-oriented instance configuration и затем controlled execution согласно threat model.
+- Rails read-only срез и controlled checks реализованы в `web/`: authentication, live dashboard, module search/details, target scopes, background `module.check`, durable results и audit. Проверены реальные RPC, browser workflows, scope/confirmation negatives и security tooling. Перед production остаются hardening, deployment и reconciliation.
+- Следующий этап по Track A: открыть PR после синхронизации и личного review `Scenarios`. По Track B: production-oriented instance configuration и только затем controlled exploit execution согласно threat model.
 
 ## 1. Подход
 

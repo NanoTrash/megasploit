@@ -7,7 +7,7 @@ Megasploit — рабочее название проекта с двумя са
 
 Проект создаётся для пользы сообщества ИБ, развития инженерной экспертизы и формирования проверяемого портфолио. Публикация PR не гарантирует merge: решение принимают maintainers Rapid7.
 
-> Статус: модуль [CVE-2026-3844](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, но PR в Rapid7 ещё не открыт. Read-only UI на Rails реализован в [`web/`](web/README.md): аутентификация, dashboard и каталог/детали модулей работают с настоящим Metasploit JSON-RPC. Следующий этап — human review первого PR и дальнейший hardening UI.
+> Статус: модуль [CVE-2026-3844](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, но PR в Rapid7 ещё не открыт. UI на Rails реализован в [`web/`](web/README.md): аутентификация, dashboard, каталог модулей и controlled `module.check` в утверждённом target scope с фоновым выполнением и audit. Exploit execution по-прежнему отключён. Следующий этап — human review первого PR и дальнейший hardening UI.
 
 ## С чего начать
 

@@ -28,7 +28,7 @@
                 <span class="block text-xs text-slate-500">control plane</span>
               </span>
             <% end %>
-            <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-emerald-300 lg:ml-3 lg:mt-5 lg:inline-flex">READ-ONLY</span>
+            <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-emerald-300 lg:ml-3 lg:mt-5 lg:inline-flex">CHECK ONLY</span>
           </div>
 
           <nav class="mt-5 flex gap-2 overflow-x-auto lg:mt-10 lg:flex-col lg:gap-1.5 lg:overflow-visible" aria-label="Main navigation">
@@ -36,9 +36,19 @@
               <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
               Overview
             <% end %>
-            <%= link_to modules_path, class: "nav-link #{"nav-link-active" if current_page?(modules_path)}", aria: { current: (current_page?(modules_path) ? "page" : nil) } do %>
+            <%= link_to modules_path, class: "nav-link #{"nav-link-active" if controller_name == "modules"}", aria: { current: (controller_name == "modules" ? "page" : nil) } do %>
               <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
               Modules
+            <% end %>
+            <%= link_to runs_path, class: "nav-link #{"nav-link-active" if controller_name == "runs"}", aria: { current: (controller_name == "runs" ? "page" : nil) } do %>
+              <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
+              Runs
+            <% end %>
+            <% if Current.user.admin? %>
+              <%= link_to target_scopes_path, class: "nav-link #{"nav-link-active" if controller_name == "target_scopes"}", aria: { current: (controller_name == "target_scopes" ? "page" : nil) } do %>
+                <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
+                Scopes
+              <% end %>
             <% end %>
           </nav>
 

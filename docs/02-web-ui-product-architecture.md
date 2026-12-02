@@ -11,8 +11,9 @@
 - JSON-RPC adapter с фиксированным read-only allowlist, Bearer token из environment, timeouts и TLS verification.
 - RSpec, RuboCop, Brakeman, dependency audits и GitHub Actions с PostgreSQL service.
 - Реальная проверка с Metasploit JSON-RPC, CSRF login/logout и browser screenshots подтверждают работающий срез.
+- Controlled checks: admin создаёт IP/CIDR + port scopes, operator подтверждает конкретную цель, viewer только читает. `module.check` выполняется фоновой задачей с idempotency key, RPC uuid, result/ack, состояниями completed/failed/unknown и audit events. Exploit execution и произвольные RPC-опции отсутствуют.
 
-Execution, target scopes, runbooks, scheduler и interactive sessions намеренно отсутствуют. Это не production release: synchronous requests, production secrets, deployment и accessibility hardening остаются следующими этапами. Актуальные команды находятся в `web/README.md`.
+Exploit execution, runbooks, scheduler и interactive sessions намеренно отсутствуют. Это не production release: synchronous requests, production secrets, deployment и accessibility hardening остаются следующими этапами. Актуальные команды находятся в `web/README.md`.
 
 ## 1. Продуктовая идея
 

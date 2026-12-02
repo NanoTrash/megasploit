@@ -1,6 +1,6 @@
 # Megasploit Web
 
-A read-only Metasploit control plane built with Ruby on Rails, Hotwire, and Tailwind CSS. The current MVP provides authenticated access to a live dashboard and a searchable module catalog with detailed metadata and options. It does not execute modules or provide interactive sessions.
+A controlled Metasploit control plane built with Ruby on Rails, Hotwire, and Tailwind CSS. The current MVP provides authenticated access to a live dashboard, a searchable module catalog with detailed metadata/options, and explicitly authorized `module.check` runs. Exploit execution and interactive sessions are not exposed.
 
 ## Stack
 
@@ -14,10 +14,14 @@ A read-only Metasploit control plane built with Ruby on Rails, Hotwire, and Tail
 ## Current functionality
 
 - Rails-generated signed session authentication and login rate limiting.
-- Admin/operator/viewer roles on users. The read-only MVP does not expose actions that require role-specific authorization.
+- Admin/operator/viewer roles. Only admins create target scopes; only operators/admins create runs; viewers have read access.
 - Live Metasploit version, workspace/job/session counts, and recent module preview.
 - Module search and a detailed view with description, rank, targets, operational notes, references, and basic/advanced options.
-- Fixed allowlist of read-only JSON-RPC methods. Browser parameters are never used as arbitrary RPC method names.
+- Target scopes limited to literal IP/CIDR ranges and explicit ports. DNS hostnames are rejected.
+- Explicit operator confirmation, server-side scope revalidation, and module metadata validation before every check.
+- Background `module.check` with a unique idempotency key, RPC UUID/job ID, bounded result polling, durable results before `module.ack`, and completed/failed/unknown states. Exploit execution is not available.
+- Audit events for scope creation, run creation, dispatch, completion, failure, and unknown outcomes.
+- Fixed allowlist of read-only and check RPC methods. Browser parameters are never used as arbitrary RPC method names or arbitrary module options.
 - Connection/read timeouts, loopback-only plain HTTP by default, TLS verification for HTTPS, optional custom CA file, and offline/empty states.
 - RPC tokens come from environment variables and are not stored in the application database.
 
@@ -112,31 +116,39 @@ bin/ci
 
 The GitHub Actions workflow runs from `web/` and starts its own PostgreSQL service. Tests cover the JSON-RPC contract, error paths, authentication, dashboard data, module search, and module metadata/options.
 
-For the read-only MVP, also verify against a real Metasploit JSON-RPC instance:
+For the controlled-check MVP, also verify against a real Metasploit JSON-RPC instance:
 
 1. Open `/` anonymously and confirm the redirect to `/session/new`.
 2. Sign in and confirm live version and workspace data on the dashboard.
 3. Search for `breeze` in `/modules` and open the module detail page.
-4. Confirm no execution action is exposed and the RPC token is absent from rendered HTML.
-5. Stop Metasploit and confirm the UI shows a connection error instead of a backtrace.
+4. As an administrator, create a `127.0.0.0/24` scope with ports `8081,8082`.
+5. Select **Run check**, confirm the authorized target, and verify a completed result with code `appears` for port 8081 and `safe` for port 8082.
+6. Try an out-of-scope address or port and confirm server-side rejection without a new run.
+7. Confirm the RPC token is absent from rendered HTML and the run contains an audit trail.
+8. Stop Metasploit and confirm the UI shows a connection error instead of a backtrace.
 
 ## Structure
 
 ```text
 app/
-├── controllers/       # Authentication, dashboard, and module views
-├── models/            # Users, sessions, and application records
+├── controllers/       # Authentication, dashboard, modules, runs, and scopes
+├── jobs/              # Bounded module.check dispatch and result persistence
+├── models/            # Users, sessions, target scopes, module runs, audit events
 ├── services/msf_rpc/  # JSON-RPC client, configuration, overview, module entries
 └── views/             # Responsive Hotwire/Tailwind interface
 spec/
-├── requests/          # Authentication, dashboard, and module workflows
+├── jobs/              # Dispatch, completion, failure, and unknown outcomes
+├── models/            # Scope and run authorization invariants
+├── requests/          # Authentication, dashboard, modules, runs, and scopes
 └── services/msf_rpc/  # RPC contract and failures
 ```
 
 ## Current limitations
 
-- No module execution, target scopes, runbooks, scheduler, interactive sessions, or multi-tenancy.
-- Roles are present, but the read-only UI does not yet require differentiated operator permissions.
+- No exploit execution, arbitrary RPC options, runbooks, scheduler, interactive sessions, or multi-tenancy.
+- Checks are limited to RHOSTS/RPORT and modules whose metadata supports `check`. Other required module options are not yet supported.
+- Target scopes have no edit/disable UI and are visible to all operators. Per-scope membership is a later milestone.
+- Timeout/unknown runs are recorded but not automatically reconciled. Do not retry a check blindly after an uncertain RPC result.
 - RPC secrets must be supplied through the environment; a production secret manager/encrypted persistence is a later milestone.
-- Dashboard data is fetched synchronously. Background synchronization and reconciliation are required before execution workflows.
+- Dashboard data is fetched synchronously, and run results currently require a page refresh. Turbo Streams and reconciliation are later improvements.
 - Production deployment, retention, backup/restore, and accessibility hardening are not complete.

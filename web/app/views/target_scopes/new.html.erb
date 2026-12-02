@@ -1,0 +1,35 @@
+<% content_for :title, "New target scope · Megasploit" %>
+
+<%= link_to "← Back to scopes", target_scopes_path, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+
+<section class="panel mt-5 p-6 sm:p-8">
+  <p class="eyebrow">Least-privilege targeting</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">New target scope</h1>
+  <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Use only IP addresses or CIDR ranges. Hostnames are intentionally rejected to avoid ambiguous authorization and DNS rebinding.</p>
+
+  <%= render "shared/model_errors", model: @target_scope %>
+
+  <%= form_with model: @target_scope, class: "mt-6 space-y-5" do |form| %>
+    <div>
+      <%= form.label :name, class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :name, required: true, maxlength: 80, placeholder: "Local Breeze lab", class: "input-field" %>
+    </div>
+    <div>
+      <%= form.label :targets_text, "IP addresses or CIDR ranges", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_area :targets_text, required: true, rows: 3, placeholder: "127.0.0.0/24", class: "input-field font-mono" %>
+      <p class="mt-2 text-xs text-slate-500">Separate entries with spaces or commas. Example: 127.0.0.0/24 192.0.2.0/24</p>
+    </div>
+    <div>
+      <%= form.label :ports_text, "Allowed ports", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :ports_text, required: true, placeholder: "8081,8082", class: "input-field font-mono" %>
+    </div>
+    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm text-slate-300">
+      <%= form.check_box :enabled, class: "mt-1 h-4 w-4 rounded border-white/20 bg-slate-900 text-cyan-400" %>
+      <span>
+        <span class="block font-medium">Enable this scope</span>
+        <span class="mt-1 block text-xs text-slate-500">Checks are possible only while the scope remains enabled.</span>
+      </span>
+    </label>
+    <%= form.submit "Create scope", class: "btn-primary" %>
+  <% end %>
+</section>

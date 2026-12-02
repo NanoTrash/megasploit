@@ -1,0 +1,48 @@
+<% content_for :title, "Run ##{@run.id} · Megasploit" %>
+
+<%= link_to "← Back to runs", runs_path, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+
+<section class="panel mt-5 p-6 sm:p-8">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="eyebrow">Run #<%= @run.id %></p>
+      <h1 class="mt-2 break-words text-2xl font-black tracking-tight text-white"><%= @run.fullname %></h1>
+      <p class="mt-2 text-sm text-slate-400"><%= @run.module_type %> · <code><%= @run.rhosts %>:<%= @run.rport %></code> · <%= @run.target_scope.name %></p>
+    </div>
+    <span class="inline-flex rounded-full border px-3 py-1.5 text-sm font-semibold <%= run_state_classes(@run.state) %>"><%= @run.state %></span>
+  </div>
+
+  <dl class="mt-6 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+    <div><dt class="text-xs uppercase tracking-wider text-slate-500">Operator</dt><dd class="mt-1 text-slate-300"><%= @run.user.email_address %></dd></div>
+    <div><dt class="text-xs uppercase tracking-wider text-slate-500">RPC UUID</dt><dd class="mt-1 break-all font-mono text-xs text-slate-300"><%= @run.rpc_uuid || "Pending" %></dd></div>
+    <div><dt class="text-xs uppercase tracking-wider text-slate-500">Started</dt><dd class="mt-1 text-slate-300"><%= @run.started_at ? l(@run.started_at, format: :short) : "Not yet" %></dd></div>
+    <div><dt class="text-xs uppercase tracking-wider text-slate-500">Finished</dt><dd class="mt-1 text-slate-300"><%= @run.finished_at ? l(@run.finished_at, format: :short) : "Not yet" %></dd></div>
+  </dl>
+</section>
+
+<% if @run.error.present? %>
+  <div class="mt-6 rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100"><%= @run.error %></div>
+<% end %>
+
+<section class="panel mt-6 overflow-hidden">
+  <div class="border-b border-white/10 px-5 py-4">
+    <h2 class="text-lg font-bold text-white">Result</h2>
+  </div>
+  <% if @run.result.present? %>
+    <pre class="overflow-x-auto p-5 text-xs leading-6 text-slate-300"><%= JSON.pretty_generate(@run.result) %></pre>
+  <% else %>
+    <p class="px-5 py-8 text-sm text-slate-500">No result yet. Refresh this page after the background job finishes.</p>
+  <% end %>
+</section>
+
+<section class="panel mt-6 p-5 sm:p-6">
+  <h2 class="text-lg font-bold text-white">Audit history</h2>
+  <ol class="mt-4 space-y-4">
+    <% @audit_events.each do |event| %>
+      <li class="border-l-2 border-cyan-400/30 pl-4">
+        <p class="text-sm font-medium text-slate-200"><%= event.action %></p>
+        <p class="mt-1 text-xs text-slate-500"><%= event.user.email_address %> · <%= l(event.created_at, format: :short) %></p>
+      </li>
+    <% end %>
+  </ol>
+</section>

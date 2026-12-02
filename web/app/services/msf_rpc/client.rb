@@ -42,6 +42,22 @@ module MsfRpc
       call("module.info", [ type.to_s, fullname.to_s ])
     end
 
+    def check_module(type, fullname, options)
+      call("module.check", [ type.to_s, fullname.to_s, options ])
+    end
+
+    def running_stats
+      call("module.running_stats")
+    end
+
+    def module_results(uuid)
+      call("module.results", [ uuid.to_s ])
+    end
+
+    def acknowledge(uuid)
+      call("module.ack", [ uuid.to_s ])
+    end
+
     def workspaces
       Array(call("db.workspaces")["workspaces"])
     end

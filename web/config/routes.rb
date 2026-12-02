@@ -2,6 +2,8 @@ Rails.application.routes.draw do
   root "dashboard#show"
   get "modules/:type/*fullname", to: "modules#show", as: :module, constraints: { type: /exploit|auxiliary|post/ }, format: false
   resources :modules, only: [ :index ]
+  resources :runs, only: [ :index, :show, :new, :create ]
+  resources :target_scopes, only: [ :index, :new, :create ]
   resource :session
   resources :passwords, param: :token
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

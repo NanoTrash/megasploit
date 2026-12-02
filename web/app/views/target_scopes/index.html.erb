@@ -1,0 +1,47 @@
+<% content_for :title, "Target scopes · Megasploit" %>
+
+<div class="flex items-end justify-between gap-4">
+  <div>
+    <p class="eyebrow">Authorization boundaries</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Target scopes</h1>
+    <p class="mt-2 text-sm text-slate-400">Explicit networks and ports approved for controlled checks.</p>
+  </div>
+  <%= link_to "New scope", new_target_scope_path, class: "btn-primary" %>
+</div>
+
+<section class="panel mt-6 overflow-hidden">
+  <% if @target_scopes.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[720px] text-left">
+        <thead>
+          <tr class="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
+            <th class="px-5 py-4 font-medium">Name</th>
+            <th class="px-5 py-4 font-medium">Targets</th>
+            <th class="px-5 py-4 font-medium">Ports</th>
+            <th class="px-5 py-4 font-medium">Owner</th>
+            <th class="px-5 py-4 font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/5">
+          <% @target_scopes.each do |scope| %>
+            <tr>
+              <td class="px-5 py-4 font-medium text-white"><%= scope.name %></td>
+              <td class="px-5 py-4"><code class="text-sm text-slate-400"><%= scope.targets_text %></code></td>
+              <td class="px-5 py-4 text-sm text-slate-400"><%= scope.ports_text %></td>
+              <td class="px-5 py-4 text-sm text-slate-400"><%= scope.creator.email_address %></td>
+              <td class="px-5 py-4">
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= scope.enabled? ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300" : "border-slate-400/20 bg-slate-400/10 text-slate-400" %>"><%= scope.enabled? ? "Enabled" : "Disabled" %></span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="px-6 py-14 text-center">
+      <h2 class="text-lg font-semibold text-slate-200">No target scopes yet</h2>
+      <p class="mt-2 text-sm text-slate-500">Create a narrow lab scope before running any module checks.</p>
+      <%= link_to "Create the first scope", new_target_scope_path, class: "btn-primary mt-5" %>
+    </div>
+  <% end %>
+</section>
