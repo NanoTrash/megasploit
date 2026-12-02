@@ -1,4 +1,5 @@
 .work/
+web/vendor/bundle/
 *.log
 .env
 .env.*

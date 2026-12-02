@@ -1,0 +1,24 @@
+<div class="overflow-x-auto">
+  <table class="w-full min-w-[700px] text-left">
+    <thead>
+      <tr class="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
+        <th class="px-5 py-3 font-medium">Name</th>
+        <th class="px-5 py-3 font-medium">Type</th>
+        <th class="px-5 py-3 font-medium">Required</th>
+        <th class="px-5 py-3 font-medium">Default</th>
+        <th class="px-5 py-3 font-medium">Description</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-white/5">
+      <% options.each do |name, option| %>
+        <tr>
+          <td class="px-5 py-3 align-top"><code class="text-sm text-cyan-300"><%= name %></code></td>
+          <td class="px-5 py-3 align-top text-sm text-slate-400"><%= option["type"] %></td>
+          <td class="px-5 py-3 align-top text-sm <%= option["required"] ? "text-amber-300" : "text-slate-500" %>"><%= option["required"] ? "Yes" : "No" %></td>
+          <td class="max-w-40 truncate px-5 py-3 align-top text-sm text-slate-400" title="<%= option["default"] %>"><%= option.key?("default") ? option["default"] : "—" %></td>
+          <td class="max-w-xl px-5 py-3 align-top text-sm leading-6 text-slate-400"><%= option["desc"] %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

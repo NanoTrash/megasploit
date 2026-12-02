@@ -1,0 +1,76 @@
+<% content_for :title, "#{@module&.fetch("name", "Module") || "Module"} · Megasploit" %>
+
+<%= link_to "← Back to modules", modules_path, class: "text-sm font-medium text-slate-400 transition hover:text-cyan-300" %>
+
+<% if @module %>
+  <section class="panel mt-5 p-6 sm:p-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold <%= module_type_classes(@module["type"]) %>"><%= @module["type"] %></span>
+      <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">Read-only inspection</span>
+    </div>
+    <h1 class="mt-5 max-w-4xl text-3xl font-black tracking-tight text-white"><%= @module["name"] %></h1>
+    <code class="mt-3 block break-all text-sm text-cyan-300"><%= @module["fullname"] %></code>
+    <div class="mt-5 max-w-4xl text-sm leading-7 text-slate-400"><%= simple_format @module["description"] %></div>
+  </section>
+
+  <%= render "shared/rpc_error", message: @error %>
+
+  <section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Module metadata">
+    <div class="panel p-5"><p class="text-xs uppercase tracking-wider text-slate-500">Rank</p><p class="mt-2 text-lg font-semibold capitalize text-white"><%= @module["rank"].presence || "—" %></p></div>
+    <div class="panel p-5"><p class="text-xs uppercase tracking-wider text-slate-500">Platform</p><p class="mt-2 text-lg font-semibold text-white"><%= @module["platform"].presence || "—" %></p></div>
+    <div class="panel p-5"><p class="text-xs uppercase tracking-wider text-slate-500">Privileged</p><p class="mt-2 text-lg font-semibold text-white"><%= @module["privileged"] ? "Yes" : "No" %></p></div>
+    <div class="panel p-5"><p class="text-xs uppercase tracking-wider text-slate-500">Check</p><p class="mt-2 text-lg font-semibold text-white"><%= @module["check"] ? "Supported" : "Not supported" %></p></div>
+  </section>
+
+  <div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <section class="panel p-5 sm:p-6">
+      <h2 class="text-lg font-bold text-white">Targets</h2>
+      <ul class="mt-4 space-y-3 text-sm text-slate-300">
+        <% @module.fetch("targets", {}).each_value do |target| %>
+          <li class="rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3"><%= target %></li>
+        <% end %>
+      </ul>
+      <h3 class="mt-6 text-sm font-semibold text-white">Operational notes</h3>
+      <dl class="mt-3 space-y-3">
+        <% @module.fetch("notes", {}).each do |name, values| %>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-slate-500"><%= name %></dt>
+            <dd class="mt-1 text-sm text-slate-300"><%= Array(values).join(", ") %></dd>
+          </div>
+        <% end %>
+      </dl>
+    </section>
+
+    <section class="panel p-5 sm:p-6">
+      <h2 class="text-lg font-bold text-white">References</h2>
+      <ul class="mt-4 space-y-3">
+        <% @module.fetch("references", []).each do |reference| %>
+          <% url = module_reference_url(reference) %>
+          <li class="break-words text-sm">
+            <% if url %>
+              <%= link_to "#{reference[0]} · #{reference[1]}", url, class: "text-cyan-300 hover:text-cyan-200", target: "_blank", rel: "noopener noreferrer" %>
+            <% else %>
+              <span class="text-slate-300"><%= reference.join(" · ") %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  </div>
+
+  <section class="panel mt-6 overflow-hidden">
+    <div class="border-b border-white/10 px-5 py-4 sm:px-6">
+      <h2 class="text-lg font-bold text-white">Options</h2>
+      <p class="mt-1 text-sm text-slate-500">Configuration metadata is shown for inspection only. Execution is not available in this MVP.</p>
+    </div>
+    <%= render "options_table", options: @basic_options %>
+    <% if @advanced_options.any? %>
+      <details class="border-t border-white/10">
+        <summary class="cursor-pointer px-5 py-4 text-sm font-medium text-slate-300 hover:text-cyan-300 sm:px-6">Show <%= pluralize(@advanced_options.size, "advanced option") %></summary>
+        <%= render "options_table", options: @advanced_options %>
+      </details>
+    <% end %>
+  </section>
+<% else %>
+  <%= render "shared/rpc_error", message: @error || "Module metadata could not be loaded." %>
+<% end %>

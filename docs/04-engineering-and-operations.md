@@ -11,32 +11,30 @@
 
 Не объединять их в один diff и не копировать изменения Megasploit Web в PR Rapid7. Для Metasploit действуют правила upstream; для Megasploit — собственные ADR и release process.
 
-Текущее содержимое Megasploit — только документация. Целевая структура после scaffold:
+Rails-приложение находится в `web/`, документация и research — отдельно от кода:
 
 ```text
 megasploit/
-├── app/
-│   ├── components/       # повторно используемые UI components, если выбран этот подход
-│   ├── controllers/
-│   ├── jobs/
-│   ├── models/
-│   ├── services/
-│   │   └── msf_integration/
-│   └── views/
-├── config/
-├── db/
 ├── docs/
-│   ├── decisions/        # ADR по мере появления
-│   └── templates/
-├── spec/
-│   ├── contracts/
-│   ├── integration/
-│   └── system/
-├── README.md
-└── CHANGELOG.md          # после первого публичного релиза
+├── research/
+├── web/
+│   ├── app/
+│   │   ├── controllers/
+│   │   ├── models/
+│   │   ├── services/msf_rpc/
+│   │   └── views/
+│   ├── config/
+│   ├── db/
+│   ├── spec/
+│   │   ├── requests/
+│   │   └── services/msf_rpc/
+│   ├── Gemfile
+│   ├── Gemfile.lock
+│   └── README.md
+└── README.md
 ```
 
-Каталоги создаются по мере необходимости и по conventions выбранной версии Rails, а не заранее пустыми.
+Фактический стек: Ruby 3.4.13, Rails 8.1.4.1, PostgreSQL 17, Hotwire, importmap, Tailwind CSS и RSpec. Запуск и CI описаны в `web/README.md` и `web/.github/workflows/ci.yml`.
 
 ## 2. Ruby, Rails и зависимости
 
@@ -48,7 +46,7 @@ megasploit/
 - Оценивать maintenance, security history, лицензию, совместимость и размер зависимости. Каждая новая инфраструктурная зависимость требует короткого обоснования.
 - Обновления зависимостей делать отдельными небольшими PR с проверкой changelog и lockfile diff.
 
-Базовый Web stack: Rails, PostgreSQL, Hotwire, серверный CSS/component approach и фоновые jobs. Выбор Tailwind, ViewComponent, Solid Queue или Sidekiq фиксируется при scaffold по совместимости и реальной потребности; SPA framework не нужен.
+Базовый Web stack: Rails, PostgreSQL, Hotwire, importmap, Tailwind CSS и Solid Queue. SPA framework не используется. `bcrypt` обеспечивает Rails authentication, `rspec-rails` — тестирование, `webmock` — RPC contract tests. Другие инфраструктурные зависимости добавляются только при необходимости следующих milestones.
 
 ## 3. Git workflow
 

@@ -7,7 +7,7 @@ Megasploit — рабочее название проекта с двумя са
 
 Проект создаётся для пользы сообщества ИБ, развития инженерной экспертизы и формирования проверяемого портфолио. Публикация PR не гарантирует merge: решение принимают maintainers Rapid7.
 
-> Статус: первый локальный MVP проверен и ветка опубликована в `NanoTrash/metasploit-framework`. Модуль [CVE-2026-3844](research/CVE-2026-3844.md) создаёт PHP Meterpreter на Breeze 2.4.4, корректно определяет patched 2.4.5 и удаляет uploaded file через `FileDropper`. RuboCop, msftidy и docs lint пройдены. [PR draft](research/CVE-2026-3844-pr.md) готов к отправке в Rapid7; Rails UI начинается после начального review.
+> Статус: модуль [CVE-2026-3844](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, но PR в Rapid7 ещё не открыт. Read-only UI на Rails реализован в [`web/`](web/README.md): аутентификация, dashboard и каталог/детали модулей работают с настоящим Metasploit JSON-RPC. Следующий этап — human review первого PR и дальнейший hardening UI.
 
 ## С чего начать
 
@@ -17,6 +17,8 @@ Megasploit — рабочее название проекта с двумя са
 4. [Дорожная карта и backlog](docs/03-roadmap-and-backlog.md) — этапы на 24 недели, первый sprint и Definition of Done.
 5. [Инженерные стандарты](docs/04-engineering-and-operations.md) — репозитории, тестирование, CI, эксплуатация и портфолио.
 6. [Риски и безопасная работа](docs/05-risks-and-safety.md) — правовые, исследовательские и эксплуатационные риски.
+
+Реализация Web UI: [`web/README.md`](web/README.md) — актуальные версии, настройка PostgreSQL и JSON-RPC, запуск, конфигурация и проверки.
 
 Рабочие шаблоны:
 

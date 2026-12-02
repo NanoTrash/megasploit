@@ -1,0 +1,27 @@
+<% content_for :title, "Sign in · Megasploit" %>
+
+<div class="mb-8 text-center">
+  <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400 text-2xl font-black text-slate-950 shadow-xl shadow-cyan-400/20">M</div>
+  <p class="eyebrow mt-6">Control plane</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Welcome back</h1>
+  <p class="mt-2 text-sm leading-6 text-slate-400">Sign in to your read-only security research workspace.</p>
+</div>
+
+<section class="panel p-6 sm:p-8">
+  <%= form_with url: session_url, class: "space-y-5" do |form| %>
+    <div>
+      <%= form.label :email_address, "Email address", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "you@example.com", value: params[:email_address], class: "input-field" %>
+    </div>
+    <div>
+      <div class="mb-2 flex items-center justify-between">
+        <%= form.label :password, "Password", class: "block text-sm font-medium text-slate-300" %>
+        <%= link_to "Forgot password?", new_password_path, class: "text-xs font-medium text-cyan-300 hover:text-cyan-200" %>
+      </div>
+      <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: "Your password", maxlength: 72, class: "input-field" %>
+    </div>
+    <%= form.submit "Sign in", class: "btn-primary w-full" %>
+  <% end %>
+</section>
+
+<p class="mt-6 text-center text-xs leading-5 text-slate-600">Authentication is required. Module execution and interactive sessions are intentionally disabled in this MVP.</p>

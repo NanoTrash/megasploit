@@ -1,0 +1,86 @@
+require "rails_helper"
+
+RSpec.describe "Modules" do
+  let(:client) { instance_double(MsfRpc::Client) }
+  let(:entry) do
+    MsfRpc::ModuleEntry.new(
+      type: "exploit",
+      name: "WordPress Breeze Cache Gravatar Arbitrary File Upload",
+      fullname: "exploit/unix/webapp/wp_breeze_gravatar_upload",
+      rank: "excellent",
+      disclosure_date: "2026-04-22"
+    )
+  end
+
+  before do
+    user = User.create!(
+      email_address: "admin@example.test",
+      password: "Local-Only-2026!",
+      password_confirmation: "Local-Only-2026!",
+      role: :admin
+    )
+    post session_path, params: { email_address: user.email_address, password: "Local-Only-2026!" }
+    allow(MsfRpc::Configuration).to receive(:configured?).and_return(true)
+    allow(MsfRpc::Configuration).to receive(:client).and_return(client)
+  end
+
+  it "shows matching modules from the RPC catalog" do
+    allow(client).to receive(:search_modules).with("breeze").and_return([ entry ])
+
+    get modules_path, params: { q: "breeze" }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("WordPress Breeze Cache Gravatar Arbitrary File Upload")
+    expect(response.body).to include("exploit/unix/webapp/wp_breeze_gravatar_upload")
+    expect(response.body).to include("1 result")
+  end
+
+  it "shows an empty state when no modules match" do
+    allow(client).to receive(:search_modules).with("missing").and_return([])
+
+    get modules_path, params: { q: "missing" }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("No modules to display")
+  end
+
+  it "shows RPC failures without exposing a backtrace" do
+    allow(client).to receive(:search_modules).and_raise(MsfRpc::Unavailable, "Cannot reach Metasploit")
+
+    get modules_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Metasploit connection needs attention")
+    expect(response.body).to include("Cannot reach Metasploit")
+  end
+
+  it "shows module metadata and options" do
+    allow(client).to receive(:module_info).with("exploit", "unix/webapp/wp_breeze_gravatar_upload").and_return(
+      {
+        "type" => "exploit",
+        "name" => "Breeze Upload",
+        "fullname" => "exploit/unix/webapp/wp_breeze_gravatar_upload",
+        "description" => "Uploads a file through Gravatar caching.",
+        "rank" => "excellent",
+        "platform" => "PHP",
+        "privileged" => false,
+        "check" => true,
+        "targets" => { "0" => "Breeze Cache <= 2.4.4" },
+        "notes" => { "Stability" => [ "crash-safe" ] },
+        "references" => [ [ "CVE", "2026-3844" ] ],
+        "options" => {
+          "POSTID" => { "type" => "integer", "required" => true, "advanced" => false, "default" => 1, "desc" => "Post ID" },
+          "URIHOST" => { "type" => "address", "required" => false, "advanced" => true, "desc" => "Callback host" }
+        }
+      }
+    )
+
+    get module_path(type: "exploit", fullname: "unix/webapp/wp_breeze_gravatar_upload")
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Breeze Upload")
+    expect(response.body).to include("Uploads a file through Gravatar caching.")
+    expect(response.body).to include("POSTID")
+    expect(response.body).to include("CVE-2026-3844")
+  end
+end

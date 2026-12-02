@@ -1,5 +1,19 @@
 # Megasploit Web: продукт и архитектура
 
+## Текущая реализация
+
+Первый read-only вертикальный срез реализован в `web/`:
+
+- Rails 8.1.4.1 / Ruby 3.4.13, PostgreSQL 17, Hotwire, importmap и Tailwind CSS.
+- Rails authentication с signed sessions и login rate limiting; роли `viewer`, `operator`, `admin` присутствуют в модели пользователя.
+- Dashboard с версией Metasploit, workspace/job/session counts и module preview.
+- Каталог модулей с поиском и страница деталей: description, targets, notes, references, basic/advanced options.
+- JSON-RPC adapter с фиксированным read-only allowlist, Bearer token из environment, timeouts и TLS verification.
+- RSpec, RuboCop, Brakeman, dependency audits и GitHub Actions с PostgreSQL service.
+- Реальная проверка с Metasploit JSON-RPC, CSRF login/logout и browser screenshots подтверждают работающий срез.
+
+Execution, target scopes, runbooks, scheduler и interactive sessions намеренно отсутствуют. Это не production release: synchronous requests, production secrets, deployment и accessibility hardening остаются следующими этапами. Актуальные команды находятся в `web/README.md`.
+
 ## 1. Продуктовая идея
 
 Megasploit Web — control plane для Metasploit, а не обёртка над текстовой консолью. Приложение должно помогать оператору:
@@ -85,7 +99,7 @@ Megasploit Web — control plane для Metasploit, а не обёртка на�
 
 ### ADR-001: модульный монолит и JSON-RPC
 
-**Статус:** принято на этапе планирования, подтвердить read-only spike.
+**Статус:** подтверждено read-only spike и реальной интеграцией с Metasploit JSON-RPC.
 
 ```text
 Browser

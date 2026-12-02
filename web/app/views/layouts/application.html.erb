@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Megasploit Control Plane" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Megasploit">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <% if authenticated? %>
+      <div class="min-h-screen lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+        <aside class="border-b border-white/10 bg-slate-950/95 px-5 py-6 lg:flex lg:min-h-screen lg:flex-col lg:border-r lg:border-b-0">
+          <div class="flex items-center justify-between lg:block">
+            <%= link_to root_path, class: "flex items-center gap-3" do %>
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400 text-lg font-black text-slate-950 shadow-lg shadow-cyan-400/20">M</span>
+              <span>
+                <span class="block text-sm font-bold tracking-tight text-white">megasploit</span>
+                <span class="block text-xs text-slate-500">control plane</span>
+              </span>
+            <% end %>
+            <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-emerald-300 lg:ml-3 lg:mt-5 lg:inline-flex">READ-ONLY</span>
+          </div>
+
+          <nav class="mt-5 flex gap-2 overflow-x-auto lg:mt-10 lg:flex-col lg:gap-1.5 lg:overflow-visible" aria-label="Main navigation">
+            <%= link_to root_path, class: "nav-link #{"nav-link-active" if current_page?(root_path)}", aria: { current: (current_page?(root_path) ? "page" : nil) } do %>
+              <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
+              Overview
+            <% end %>
+            <%= link_to modules_path, class: "nav-link #{"nav-link-active" if current_page?(modules_path)}", aria: { current: (current_page?(modules_path) ? "page" : nil) } do %>
+              <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
+              Modules
+            <% end %>
+          </nav>
+
+          <div class="hidden lg:mt-auto lg:block lg:border-t lg:border-white/10 lg:pt-5">
+            <p class="truncate text-sm font-medium text-slate-300"><%= Current.user.email_address %></p>
+            <div class="mt-2 flex items-center justify-between gap-3">
+              <span class="text-xs uppercase tracking-wider text-slate-500"><%= Current.user.role %></span>
+              <%= button_to "Sign out", session_path, method: :delete, class: "text-xs font-medium text-slate-400 hover:text-white" %>
+            </div>
+          </div>
+        </aside>
+
+        <div class="min-w-0">
+          <header class="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8">
+            <div>
+              <p class="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">Security research workspace</p>
+              <p class="mt-1 text-sm text-slate-400">Controlled visibility before automation</p>
+            </div>
+            <div class="lg:hidden">
+              <%= button_to "Sign out", session_path, method: :delete, class: "btn-secondary px-3 py-2 text-xs" %>
+            </div>
+          </header>
+          <main class="mx-auto w-full max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10">
+            <%= render "shared/flash" %>
+            <%= yield %>
+          </main>
+        </div>
+      </div>
+    <% else %>
+      <main class="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.10),transparent_38%),radial-gradient(circle_at_bottom_right,rgba(99,102,241,0.09),transparent_35%)] px-5 py-12">
+        <div class="w-full max-w-md">
+          <%= render "shared/flash" %>
+          <%= yield %>
+        </div>
+      </main>
+    <% end %>
+  </body>
+</html>

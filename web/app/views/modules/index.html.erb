@@ -1,0 +1,63 @@
+<% content_for :title, "Modules · Megasploit" %>
+
+<div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Framework intelligence</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Module catalog</h1>
+    <p class="mt-2 text-sm text-slate-400">Search and inspect modules without changing framework state.</p>
+  </div>
+  <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-400"><%= pluralize(@total, "result") %></span>
+</div>
+
+<section class="panel mt-6 p-4 sm:p-5">
+  <%= form_with url: modules_path, method: :get, class: "flex flex-col gap-3 sm:flex-row" do |form| %>
+    <%= form.search_field :q, value: @query, placeholder: "Search modules, e.g. psexec or cve:2026", class: "input-field", aria: { label: "Search Metasploit modules" } %>
+    <%= form.submit "Search", class: "btn-primary sm:min-w-28" %>
+  <% end %>
+</section>
+
+<%= render "shared/rpc_error", message: @error %>
+
+<section class="panel mt-6 overflow-hidden">
+  <% if @modules.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[760px] text-left">
+        <thead>
+          <tr class="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
+            <th class="px-5 py-4 font-medium">Type</th>
+            <th class="px-5 py-4 font-medium">Module</th>
+            <th class="px-5 py-4 font-medium">Rank</th>
+            <th class="px-5 py-4 font-medium">Disclosed</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/5">
+          <% @modules.each do |entry| %>
+            <tr class="transition hover:bg-white/[0.025]">
+              <td class="px-5 py-4">
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold <%= module_type_classes(entry.type) %>"><%= entry.type %></span>
+              </td>
+              <td class="max-w-xl px-5 py-4">
+                <%= link_to entry.name, module_path(type: entry.type, fullname: entry.fullname), class: "font-medium text-slate-100 transition hover:text-cyan-300" %>
+                <code class="mt-1 block truncate text-xs text-slate-500"><%= entry.fullname %></code>
+              </td>
+              <td class="px-5 py-4 text-sm capitalize text-slate-400"><%= entry.rank.presence || "—" %></td>
+              <td class="px-5 py-4 text-sm text-slate-400"><%= entry.disclosure_date.presence || "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if @total > ModulesController::RESULT_LIMIT %>
+      <p class="border-t border-white/10 px-5 py-3 text-xs text-slate-500">Showing the first <%= ModulesController::RESULT_LIMIT %> results. Refine your search to narrow the catalog.</p>
+    <% end %>
+  <% else %>
+    <div class="px-6 py-16 text-center">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-xl font-bold text-slate-500">M</div>
+      <h2 class="mt-4 text-lg font-semibold text-slate-200">No modules to display</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500"><%= @error.present? ? "The catalog will appear after the Metasploit connection is configured." : "Try a different search query or clear the current filter." %></p>
+      <% if @query.present? %>
+        <%= link_to "Clear search", modules_path, class: "btn-secondary mt-5" %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
