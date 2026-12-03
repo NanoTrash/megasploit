@@ -28,7 +28,7 @@ A developer workbench for building and verifying Metasploit modules with Ruby on
 - Connection/read timeouts, loopback-only plain HTTP by default, TLS verification for HTTPS, optional custom CA file, and offline/empty states.
 - Admin-only settings for one Metasploit instance. RPC tokens are encrypted with Active Record encryption, never rendered after save, and preserved when the edit field is left blank.
 - Instance creation, updates, and token rotation produce audit events without token values. Saved settings take precedence over the `MSF_RPC_*` environment fallback.
-- Saved Docker Compose labs with isolated project names, background start/stop/restart, bounded output, live service status, and the last 100 log lines. Confirmed Reset & clean replaces containers/named volumes and recreates the lab.
+- Saved Docker Compose labs with isolated project names, background start/stop/restart, bounded output, live service status, and the last 100 log lines. **Prepare lab** starts containers, waits for every target, checks listener ports with temporary sockets, probes container-to-host callbacks, and reports each step before showing **Ready for verification**. A prominent **Lab status** panel directly under the header shows **PREPARING LAB**, **READY FOR VERIFICATION**, **PREPARATION FAILED**, **CLEAN & STOPPED**, or **LAB STOPPED**, including the current step and completed-check counter. Lab pages refresh automatically while an operation is running.
 - Reusable msfconsole presets stored with each lab. The lab page provides four short verification steps, copyable module/payload/callback commands, automatic RHOSTS/RPORT from saved targets, and a short patched control.
 - Configured helper services are stopped after lab Start/Restart/Reset and before exploit listeners start, avoiding callback port conflicts for both console and UI workflows.
 - Named vulnerable/patched/other targets with expected versions and HTTP/TCP health checks. Lab targets accept only loopback, private, or link-local literal IPs.
@@ -144,15 +144,17 @@ Configure Metasploit to load that same directory as a user module path. With `MS
 
 ## Compose laboratories
 
+This checkout keeps the Breeze and FUXA source definitions in the tracked top-level `labs/` directory, including their text console evidence. The local configuration uses `MEGASPLOIT_LABS_ROOT=/home/lolkek/git/megasploit/labs`, and registered labs run directly from those directories. Named volumes, logs, vendor archives, and exploit artifacts remain outside Git. See `labs/README.md` for the storage policy and Reset & clean / Reset & Stop semantics.
+
 Install Docker Compose v2 with the `docker-compose` executable and ensure the current user can manage the selected lab. Open **Labs → Register lab** and provide:
 
 - a stable Compose project name;
 - an existing absolute directory inside `MEGASPLOIT_LABS_ROOT`;
 - one or more relative Compose files in override order;
 - optional managed service names; leave blank to operate on all services;
-- vulnerable/patched targets with literal local/private IP, port, expected version, and HTTP/TCP health settings.
+- vulnerable/patched targets with literal local/private IP, port, expected version, and HTTP/TCP health settings; the vulnerable target also needs its `compose_service` for container-to-host callback probes.
 
-Start, stop, and restart run in background jobs with a unique operation token. Refresh the lab page to see the resulting state and bounded Compose output. **Stop always stops the whole Compose project.** Removing a saved lab deletes only its Megasploit record, never its files, containers, images, or volumes.
+**Prepare lab** is the recommended startup path. It runs in a background job and publishes each preparation step while the page refreshes automatically. Raw start, stop, and restart also use a unique operation token. **Stop always stops the whole Compose project.** **Reset & clean** and **Reset & Stop** use independent CSRF-protected forms: the first recreates the lab, while the second recreates a clean state and then stops every service. Removing a saved lab deletes only its Megasploit record, never its files, containers, images, or volumes.
 
 Use **Test module** on a linked target to preserve it through module search and prefill check/exploit forms. Helper services listed in `exploit_stop_services_text` are stopped after Start/Restart/Reset and again before UI exploit dispatch, leaving listener ports free for both manual and RPC workflows. **Reset & clean** requires typing `RESET`, then runs `down --volumes --remove-orphans` followed by `up -d`; this intentionally deletes lab data, comments, uploads, and other persistent artefacts before recreating the environment.
 
@@ -215,5 +217,5 @@ spec/
 - Timeout/unknown runs are recorded but not automatically reconciled. Do not retry a check or exploit blindly after an uncertain RPC result.
 - RPC tokens can be encrypted in PostgreSQL or supplied through the environment. External secret-manager integration and encryption-key rotation/recovery runbooks are later milestones.
 - Labs currently reference an existing directory in place. Archive import/export, shared templates, and one-click module+target verification are not implemented yet.
-- Dashboard data is fetched synchronously, and run/lab operations currently require a page refresh. Turbo Streams and reconciliation are later improvements.
+- Dashboard data is fetched synchronously. Lab pages refresh automatically only while an operation is running; run pages still require a manual refresh. Turbo Streams and reconciliation are later improvements.
 - Production deployment, retention, backup/restore, and accessibility hardening are not complete.

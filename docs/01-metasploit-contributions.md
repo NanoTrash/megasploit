@@ -158,7 +158,7 @@ MSF_DRY_RUN=1 bundle exec rake 'msf:generate[exploit,linux/http/example_vuln]'
 - `Options`: специфичные настройки и последствия опасных режимов;
 - `Scenarios`: реальный, sanitised console output, а не сгенерированный желаемый результат.
 
-Для **каждого собственного модуля** дополнительно обязателен короткий `research/<CVE>-manual-verification.md`. Его ежедневный сценарий занимает несколько шагов: **Start lab в UI → запуск настроенного msfconsole → Copy/Paste готового preset с target IP, портом и options → проверка сессии → patched check → Reset & clean**. Подробные negative controls, forced execution, wrong/unreachable targets, quality gates и evidence хранятся в research note, module documentation и PR checklist, а не раздувают быстрый сценарий. Личный sign-off остаётся обязательным и не отмечается заранее. Примеры: [Breeze](../research/CVE-2026-3844-manual-verification.md) и [FUXA](../research/CVE-2026-25893-manual-verification.md).
+Для **каждого собственного модуля** дополнительно обязателен короткий `research/<CVE>-manual-verification.md`. Его ежедневный сценарий занимает несколько шагов: **Prepare lab в UI до Ready for verification → запуск настроенного msfconsole → Copy/Paste готового preset с target IP, портом и options → проверка сессии → patched check → Reset & clean или Reset & Stop**. Подробные negative controls, forced execution, wrong/unreachable targets, quality gates и evidence хранятся в research note, module documentation и PR checklist, а не раздувают быстрый сценарий. Личный sign-off остаётся обязательным и не отмечается заранее. Примеры: [Breeze](../research/CVE-2026-3844-manual-verification.md) и [FUXA](../research/CVE-2026-25893-manual-verification.md).
 
 ## 6. Git и PR workflow
 

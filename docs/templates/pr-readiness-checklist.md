@@ -33,7 +33,7 @@
 - [ ] Scenarios содержат реальный sanitized output и точные версии.
 - [ ] Специальные/опасные options и последствия объяснены.
 - [ ] Ограничения и untested cases указаны честно.
-- [ ] Создан короткий `research/<CVE>-manual-verification.md`: Start lab в UI, запуск msfconsole, готовый module/target preset, expected session output, patched check, Reset & clean и незаполненный личный sign-off.
+- [ ] Создан короткий `research/<CVE>-manual-verification.md`: Prepare lab в UI до Ready for verification, запуск msfconsole, готовый module/target preset, expected session output, patched check, Reset & clean или Reset & Stop и незаполненный личный sign-off.
 
 ## Фактические проверки автора
 

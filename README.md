@@ -12,12 +12,13 @@ Megasploit — рабочее название проекта с двумя са
 - **MVP: 2 проверенных модуля из 3.** Оба доступны вместе со стандартными модулями Metasploit и уже отправлены в Rapid7; merge ещё не выполнялся и не заявляется.
 - [CVE-2026-3844 / Breeze](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; открыт [PR #22208 в Rapid7](https://github.com/rapid7/metasploit-framework/pull/22208). [PR notes](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) сохранены.
 - [CVE-2026-25893 / FUXA](research/CVE-2026-25893.md) реализован и проверен на FUXA 1.2.9/1.2.10: active check подтверждает administrator JWT, vulnerable exploit даёт повторяемую command session, patched/insecure controls не создают session. Topic branch опубликована в `NanoTrash/metasploit-framework`, commit `51a097bc23`; открыт [PR #22219 в Rapid7](https://github.com/rapid7/metasploit-framework/pull/22219).
-- [Web UI](web/README.md) включает сохранённые Compose-лаборатории, start/stop/restart, logs/health, Reset & clean, vulnerable/patched targets и lab-only check/exploit с durable results и session evidence. Quick verification presets генерируют готовые `msfconsole` команды с IP, портом, payload и callbacks, а Start/Restart/Reset освобождают listener-порты от helper services.
+- [Web UI](web/README.md) включает сохранённые Compose-лаборатории и **Prepare lab**: запуск containers, ожидание target health, проверку listener ports и container-to-host callbacks с пошаговым статусом и автообновлением. Доступны Reset & clean и Reset & Stop. Quick verification presets генерируют готовые `msfconsole` команды с IP, портом, payload и callbacks.
+- [Исходные определения лабораторий](labs/README.md) и текстовые console evidence хранятся непосредственно в Git в `labs/`. Registered labs используют эти tracked каталоги; volumes, logs, vendor archives и runtime-артефакты не публикуются.
 - `/modules` содержит независимый раздел **Your modules** над стандартным framework catalog. Локальная библиотека хранится вне Metasploit checkout, поэтому branch switching/rebase/upstream update не удаляет собственные модули.
 - Для каждого собственного модуля обязателен короткий `research/<CVE>-manual-verification.md`: запуск лаборатории в один клик, готовые команды `msfconsole` на странице лаборатории, vulnerable/patched checks, Reset & clean и личный sign-off автора.
-- Проверены реальные Breeze/FUXA workflows, чистый upstream RPC с независимой библиотекой и стандартным `psexec`, UI runs, Reset & clean и dashboard с отдельной БД Metasploit. Web CI: **101 RSpec examples, 0 failures**, RuboCop/Brakeman/dependency audits чистые.
+- Проверены реальные Breeze/FUXA workflows, Prepare с reverse/HTTP callback probes, occupied-port negative, Reset & Stop, чистый upstream RPC с независимой библиотекой и стандартным `psexec`, UI runs и dashboard с отдельной БД Metasploit. Web CI: **119 RSpec examples, 0 failures**, RuboCop/Brakeman/dependency audits чистые.
 
-Следующий development checkpoint: сопровождение открытых PR и GitHub Actions, Module Workspace для sync между PR source и runtime-копией, затем archive export/import для лабораторий. Новые pushes и публикации в upstream выполняются только с разрешения пользователя; opened PR не означает acceptance или merge.
+Следующий development checkpoint: ручная приёмка Prepare lab пользователем, затем archive export/import для лабораторий отдельным этапом. Module Workspace начинается после этих двух lab-фич. Новые pushes и публикации в upstream выполняются только с разрешения пользователя; opened PR не означает acceptance или merge.
 
 ## С чего начать
 
@@ -62,8 +63,8 @@ Megasploit — рабочее название проекта с двумя са
 ## Ближайшие действия
 
 1. Сопровождать [PR #22208](https://github.com/rapid7/metasploit-framework/pull/22208) и [PR #22219](https://github.com/rapid7/metasploit-framework/pull/22219): проверить GitHub Actions, обработать CodeRabbit/reviewer feedback и при необходимости обновить evidence.
-2. Развивать Module Workspace: scaffold, diff между PR source и runtime-копией, sync, quality gates и PR packaging.
-3. Добавить переносимые archive export/import для лабораторий, затем перейти к третьему модулю MVP после triage текущих review.
+2. После ручной приёмки Prepare lab пользователем реализовать переносимые archive export/import для лабораторий; до отдельного sign-off эта фича не начинается.
+3. Затем развивать Module Workspace: scaffold, diff между PR source и runtime-копией, sync, quality gates и PR packaging; после triage текущих review перейти к третьему модулю MVP.
 
 Полный список задач и критерии выхода: [дорожная карта](docs/03-roadmap-and-backlog.md).
 

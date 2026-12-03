@@ -8,7 +8,9 @@ Checkpoint разработки — 2026-12-03.
 
 ### Added
 
-- Сохранённые quick verification presets на странице лаборатории: один **Start lab**, launcher для `msfconsole`, копируемые `use`/`set`/`check`/`run` с IP/port текущего target и отдельный короткий patched control. Breeze и FUXA presets заполнены фактически проверенными options.
+- Source-controlled `labs/` для Breeze и FUXA: Compose/Dockerfiles, seed/settings, MU helpers, verification `.rc` и текстовые console evidence. Registered labs запускаются прямо из tracked directories; volumes, logs, vendor source archives и runtime-артефакты не включаются. Добавлены пояснения Prepare statuses и разницы Reset & clean / Reset & Stop.
+- **Prepare lab** с persisted `operation_steps`: Compose start, target health wait, listener-port bind checks и container-to-host callback probes через temporary TCP listeners. UI автообновляется во время operation и показывает **Ready for verification** только после всех проверок. Добавлен `compose_service` у LabTarget и **Reset & Stop**.
+- Сохранённые quick verification presets на странице лаборатории: один **Prepare lab** до **Ready for verification**, launcher для `msfconsole`, копируемые `reload_all`/`use`/`set`/`check`/`run` с IP/port текущего target и отдельный короткий patched control. Breeze и FUXA presets заполнены фактически проверенными options.
 - Независимая локальная библиотека модулей вне Metasploit git checkout. `/modules` закрепляет собственные модули в **Your modules**, получает live metadata через `module.info`, исключает дубли и оставляет локальные entries доступными при framework RPC outage.
 - Второй модуль MVP: `exploit/linux/http/fuxa_heartbeat_auth_bypass_rce` для CVE-2026-25893, с upstream module documentation, research note, PR description и воспроизводимой FUXA 1.2.9/1.2.10 лабораторией. Topic branch опубликована в `NanoTrash/metasploit-framework`, commit `51a097bc23`; открыт [PR #22219 в Rapid7](https://github.com/rapid7/metasploit-framework/pull/22219).
 - Обязательный короткий `research/<CVE>-manual-verification.md` для каждого собственного модуля. Подробные negative controls, quality gates и evidence вынесены в research/PR materials, чтобы ежедневная проверка оставалась простой.
@@ -24,6 +26,8 @@ Checkpoint разработки — 2026-12-03.
 
 ### Fixed
 
+- Prepare status вынесен в крупную **Lab status** панель сразу под header: running с текущим шагом и N/4, Ready, actionable Failed, Clean & stopped или Lab stopped. Панель расположена выше quick-инструкции и Reset.
+- Reset & Stop использует отдельную CSRF-форму вместо `formaction` с token другого action; добавлен regression spec и подтверждён реальный POST через UI.
 - Quick guide для Breeze использует поддерживаемые PHP Meterpreter команды `getuid`/`sysinfo` вместо отсутствующих встроенных `whoami`/`uname`.
 - Start/Restart/Reset автоматически останавливают configured exploit helper services. Это освобождает callback ports для ручного `msfconsole`, а не только для UI exploit; Breeze `payload` больше не занимает 9100 после запуска лаборатории.
 - Target form отправляет lowercase `http`/`https`/`tcp`, совместимые с model validation; добавлен regression test.
@@ -33,12 +37,13 @@ Checkpoint разработки — 2026-12-03.
 
 ### Verified
 
+- Prepare lab через authenticated UI на Breeze и FUXA: containers и targets healthy, listener ports доступны, reverse/HTTP callbacks из vulnerable containers успешны, temporary listeners закрыты. Negative test с занятым 4447 остановил pipeline до callback; после освобождения Ready восстановлен. Reset & Stop очистил volumes и остановил targets, повторный Prepare снова вернул Ready.
 - Breeze: vulnerable PHP Meterpreter/session evidence, `www-data`, FileDropper cleanup, patched negative control и Reset & clean.
 - FUXA: independent baseline с administrator JWT и harmless marker; vulnerable `check` → `vulnerable`; command shell с `id` → `uid=0(root)` и `pwd` → `/usr/src/app/FUXA/server`; repeat run; patched forced exploit → `no-access` без session; insecure/wrong/unreachable controls.
 - UI runs 14/15/16: FUXA `vulnerable`/`safe`/`safe`; run 17: exploit `completed`, session saved and closed.
 - Restart и Reset & clean через UI: `succeeded`; все три FUXA containers пересозданы, targets восстановлены с ожидаемыми `secureEnabled` значениями.
 - Независимый RPC из чистого upstream checkout загрузил Breeze, FUXA и стандартный `psexec` одновременно.
-- Web CI: **101 RSpec examples, 0 failures**, 89 Ruby files без RuboCop offenses, Brakeman 0 warnings, gem/importmap audits чистые.
+- Web CI: **119 RSpec examples, 0 failures**, 94 Ruby files без RuboCop offenses, Brakeman 0 warnings, gem/importmap audits чистые.
 - FUXA quality gates: Ruby syntax, RuboCop, `msftidy`, `msftidy_docs`, `git diff --check`.
 
 ### Upstream review
