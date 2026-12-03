@@ -29,12 +29,31 @@
   <div>
     <%= form.label :exploit_stop_services_text, "Helper services to stop before exploit", class: "mb-2 block text-sm font-medium text-slate-300" %>
     <%= form.text_field :exploit_stop_services_text, placeholder: "payload", class: "input-field font-mono" %>
-    <p class="mt-2 text-xs text-slate-500">Use when the module starts its own listener on a port otherwise occupied by a helper container. Breeze uses payload on port 9100.</p>
+    <p class="mt-2 text-xs text-slate-500">Stopped automatically after Start/Restart/Reset and before a UI exploit. Use when the module starts its own listener on a port otherwise occupied by a helper container. Breeze uses payload on port 9100.</p>
   </div>
   <div>
     <%= form.label :compose_files_text, "Compose files", class: "mb-2 block text-sm font-medium text-slate-300" %>
     <%= form.text_field :compose_files_text, required: true, placeholder: "docker-compose.yml docker-compose.module.yml", class: "input-field font-mono" %>
     <p class="mt-2 text-xs text-slate-500">Relative paths in override order. No absolute paths or traversal outside the registered lab.</p>
   </div>
+  <details class="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-5" <%= "open" if lab.verification_configured? %>>
+    <summary class="cursor-pointer text-sm font-semibold text-cyan-200">Quick msfconsole verification (optional)</summary>
+    <p class="mt-2 text-xs leading-5 text-slate-400">Save these settings once. The lab page will generate ready-to-paste commands with the selected target's IP and port.</p>
+    <div class="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <div>
+        <%= form.label :verification_module, "Module full name", class: "mb-2 block text-sm font-medium text-slate-300" %>
+        <%= form.text_field :verification_module, maxlength: 255, placeholder: "exploit/linux/http/my_module", class: "input-field font-mono" %>
+      </div>
+      <div>
+        <%= form.label :verification_action, "Verification", class: "mb-2 block text-sm font-medium text-slate-300" %>
+        <%= form.select :verification_action, [["Check only", "check"], ["Check + exploit", "exploit"]], {}, class: "input-field" %>
+      </div>
+    </div>
+    <div class="mt-4">
+      <%= form.label :verification_options_text, "Module and payload options", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_area :verification_options_text, rows: 7, maxlength: 4000, placeholder: "PAYLOAD=php/meterpreter/reverse_tcp\nLHOST=169.254.1.2\nLPORT=4444\nReverseListenerBindAddress=0.0.0.0", class: "input-field font-mono text-xs leading-6" %>
+      <p class="mt-2 text-xs leading-5 text-slate-500">One NAME=value per line. RHOSTS and RPORT come from the lab target automatically. Do not save passwords or other secrets here.</p>
+    </div>
+  </details>
   <%= form.submit lab.persisted? ? "Save lab definition" : "Save lab", class: "btn-primary" %>
 <% end %>

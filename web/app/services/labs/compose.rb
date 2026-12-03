@@ -16,7 +16,7 @@ module Labs
     end
 
     def start
-      execute([ "up", "-d", *@lab.services ], timeout: 180)
+      stop_exploit_helpers(execute([ "up", "-d", *@lab.services ], timeout: 180))
     end
 
     def stop
@@ -24,14 +24,14 @@ module Labs
     end
 
     def restart
-      execute([ "restart", *@lab.services ], timeout: 90)
+      stop_exploit_helpers(execute([ "restart", *@lab.services ], timeout: 90))
     end
 
     def reset
       stopped = execute([ "down", "--volumes", "--remove-orphans" ], timeout: 120)
       return stopped unless stopped.success
 
-      started = execute([ "up", "-d", *@lab.services ], timeout: 180)
+      started = stop_exploit_helpers(execute([ "up", "-d", *@lab.services ], timeout: 180))
       Result.new(output: clean_output([ stopped.output, started.output ].join, OUTPUT_LIMIT), success: started.success)
     end
 
@@ -66,6 +66,13 @@ module Labs
     end
 
     private
+
+    def stop_exploit_helpers(result)
+      return result unless result.success
+
+      stopped = stop_services
+      Result.new(output: clean_output([ result.output, stopped.output ].join), success: stopped.success)
+    end
 
     def execute(arguments, timeout:)
       output = nil

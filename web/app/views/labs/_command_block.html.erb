@@ -1,0 +1,7 @@
+<div class="rounded-xl border border-white/10 bg-slate-950/70" data-controller="clipboard">
+  <div class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
+    <span class="text-xs font-medium text-slate-400"><%= label %></span>
+    <button type="button" class="text-xs font-semibold text-cyan-300 hover:text-cyan-200" data-clipboard-target="trigger" data-action="clipboard#copy" aria-live="polite">Copy</button>
+  </div>
+  <pre class="overflow-x-auto whitespace-pre px-4 py-3 text-xs leading-6 text-slate-200" data-clipboard-target="source"><%= commands %></pre>
+</div>

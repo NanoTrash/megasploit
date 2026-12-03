@@ -7,6 +7,9 @@ class LabsController < ApplicationController
 
   def show
     @target_health = @lab.lab_targets.index_with { |target| Labs::TargetHealth.call(target) }
+    @vulnerable_target = @lab.lab_targets.find_by(purpose: "vulnerable")
+    @patched_target = @lab.lab_targets.find_by(purpose: "patched")
+    @console_command = ENV.fetch("MEGASPLOIT_CONSOLE_COMMAND", "msfconsole")
     @containers = Labs::Compose.new(@lab).containers
   rescue Labs::Compose::Error, ArgumentError => e
     @containers = []
@@ -77,7 +80,7 @@ class LabsController < ApplicationController
   end
 
   def lab_params
-    params.require(:lab).permit(:name, :description, :working_directory, :project_name, :compose_files_text, :services_text, :exploit_stop_services_text)
+    params.require(:lab).permit(:name, :description, :working_directory, :project_name, :compose_files_text, :services_text, :exploit_stop_services_text, :verification_module, :verification_action, :verification_options_text)
   end
 
   def queue_operation(operation)

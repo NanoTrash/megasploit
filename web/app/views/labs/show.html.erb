@@ -25,6 +25,72 @@
   <%= button_to "Remove saved lab", @lab, method: :delete, form_class: "inline", data: { turbo_confirm: "Remove only this saved record? Lab files, containers, and volumes will remain on the host." }, class: "font-medium text-rose-300 hover:text-rose-200" %>
 </div>
 
+<% if @lab.verification_configured? %>
+  <section class="panel mt-6 border-cyan-400/25 p-5 sm:p-6" id="quick-verification">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p class="eyebrow">Start. Paste. Verify.</p>
+        <h2 class="mt-2 text-2xl font-bold text-white">Quick msfconsole verification</h2>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">No Compose commands or manual target lookup. These commands use only this saved local lab.</p>
+      </div>
+      <%= link_to "Edit preset", edit_lab_path(@lab), class: "shrink-0 text-sm font-medium text-cyan-300 hover:text-cyan-200" %>
+    </div>
+    <code class="mt-3 block break-all text-sm text-cyan-300"><%= @lab.verification_module %></code>
+
+    <ol class="mt-6 space-y-6">
+      <li class="flex gap-4">
+        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-sm font-bold text-slate-950">1</span>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-semibold text-white">Start the lab</h3>
+          <p class="my-3 text-sm text-slate-400">Click once, then refresh until the targets below show <strong class="text-emerald-300">reachable</strong>.</p>
+          <%= button_to "Start lab", start_lab_path(@lab, anchor: "quick-verification"), disabled: @lab.operation_in_progress?, class: "btn-primary" %>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-sm font-bold text-slate-950">2</span>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-semibold text-white">Open Metasploit in a new terminal</h3>
+          <p class="my-3 text-sm text-slate-400">This launcher also loads your independent local module library.</p>
+          <%= render "command_block", label: "Terminal", commands: @console_command %>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-sm font-bold text-slate-950">3</span>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-semibold text-white">Verify the vulnerable target</h3>
+          <% if @vulnerable_target %>
+            <p class="my-3 text-sm text-slate-400"><%= @vulnerable_target.name %> · <code><%= @vulnerable_target.endpoint %></code>. Copy the whole block into <code>msfconsole</code>.</p>
+            <%= render "command_block", label: "msfconsole", commands: @lab.console_commands(@vulnerable_target).join("\n") %>
+            <% if @lab.verification_action == "exploit" %>
+              <p class="mt-3 text-sm leading-6 text-slate-400">Expected: vulnerable check, then an interactive session. For PHP Meterpreter, run <code>getuid</code>, <code>sysinfo</code>, <code>pwd</code>, and <code>ls</code>. For a command shell, run <code>id</code>, <code>pwd</code>, and <code>whoami</code>. Then enter <code>exit</code>. To prove repeatability, enter <code>run</code> once more.</p>
+            <% else %>
+              <p class="mt-3 text-sm text-slate-400">Expected: the check identifies this target as vulnerable.</p>
+            <% end %>
+          <% else %>
+            <p class="my-3 text-sm text-amber-200">Add a vulnerable target to generate its commands.</p>
+            <%= link_to "Add vulnerable target", new_lab_target_path(@lab), class: "text-sm font-semibold text-cyan-300" %>
+          <% end %>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-sm font-bold text-slate-950">4</span>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-semibold text-white">Check the patched control</h3>
+          <% if @patched_target %>
+            <p class="my-3 text-sm text-slate-400"><%= @patched_target.name %> · <code><%= @patched_target.endpoint %></code>. In the same console, run <strong>check only</strong>: no exploit is needed here.</p>
+            <%= render "command_block", label: "msfconsole", commands: @lab.console_commands(@patched_target, exploit: false, configure: false).join("\n") %>
+            <p class="mt-3 text-sm text-slate-400">Expected: <code>Safe</code> / <code>not exploitable</code>, with no session.</p>
+          <% else %>
+            <p class="my-3 text-sm text-amber-200">Add a patched target to complete the negative control.</p>
+            <%= link_to "Add patched target", new_lab_target_path(@lab), class: "text-sm font-semibold text-cyan-300" %>
+          <% end %>
+        </div>
+      </li>
+    </ol>
+    <p class="mt-6 border-t border-white/10 pt-4 text-sm leading-6 text-slate-400">Finish with <code>sessions -K</code> and <code>exit</code> in msfconsole. Use <strong class="text-amber-100">Reset &amp; clean</strong> below to remove exploit artifacts and restore the lab.</p>
+  </section>
+<% end %>
+
 <section class="panel mt-6 border-amber-400/20 p-5">
   <h2 class="text-lg font-bold text-amber-100">Reset & clean artifacts</h2>
   <p class="mt-2 max-w-3xl text-sm leading-6 text-amber-100/70">Removes this Compose project's containers and named volumes, then recreates the lab from its saved definition. This clears exploit uploads, comments, database changes, and other persistent artefacts. It does not delete images or source files.</p>

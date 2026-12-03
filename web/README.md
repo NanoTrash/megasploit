@@ -29,7 +29,8 @@ A developer workbench for building and verifying Metasploit modules with Ruby on
 - Admin-only settings for one Metasploit instance. RPC tokens are encrypted with Active Record encryption, never rendered after save, and preserved when the edit field is left blank.
 - Instance creation, updates, and token rotation produce audit events without token values. Saved settings take precedence over the `MSF_RPC_*` environment fallback.
 - Saved Docker Compose labs with isolated project names, background start/stop/restart, bounded output, live service status, and the last 100 log lines. Confirmed Reset & clean replaces containers/named volumes and recreates the lab.
-- Configured helper services can be stopped automatically before exploit listeners start, avoiding callback port conflicts.
+- Reusable msfconsole presets stored with each lab. The lab page provides four short verification steps, copyable module/payload/callback commands, automatic RHOSTS/RPORT from saved targets, and a short patched control.
+- Configured helper services are stopped after lab Start/Restart/Reset and before exploit listeners start, avoiding callback port conflicts for both console and UI workflows.
 - Named vulnerable/patched/other targets with expected versions and HTTP/TCP health checks. Lab targets accept only loopback, private, or link-local literal IPs.
 
 ## Setup
@@ -117,6 +118,7 @@ Open http://127.0.0.1:3000/session/new and sign in with the administrator create
 | `MSF_RPC_TOKEN` | JSON-RPC bearer token | Required for RPC views |
 | `MSF_RPC_CA_FILE` | Optional CA certificate for HTTPS verification | Empty |
 | `ALLOW_INSECURE_RPC` | Allows non-loopback plain HTTP only when set to `1` | Disabled; avoid outside an isolated lab |
+| `MEGASPLOIT_CONSOLE_COMMAND` | Command displayed as the lab's msfconsole launcher; use a wrapper that loads the framework and independent modules | `msfconsole` |
 | `MEGASPLOIT_LABS_ROOT` | Allowed root for registered Compose lab directories | `web/storage/labs` |
 | `MEGASPLOIT_MODULES_ROOT` | Independent local module library shown above the framework catalog | `web/storage/modules` |
 | `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | Primary key for encrypted instance tokens | Local-only default outside production; required in production |
@@ -152,7 +154,11 @@ Install Docker Compose v2 with the `docker-compose` executable and ensure the cu
 
 Start, stop, and restart run in background jobs with a unique operation token. Refresh the lab page to see the resulting state and bounded Compose output. **Stop always stops the whole Compose project.** Removing a saved lab deletes only its Megasploit record, never its files, containers, images, or volumes.
 
-Use **Test module** on a linked target to preserve it through module search and prefill check/exploit forms. Helper services listed in `exploit_stop_services_text` are stopped before exploit dispatch. **Reset & clean** requires typing `RESET`, then runs `down --volumes --remove-orphans` followed by `up -d`; this intentionally deletes lab data, comments, uploads, and other persistent artefacts before recreating the environment.
+Use **Test module** on a linked target to preserve it through module search and prefill check/exploit forms. Helper services listed in `exploit_stop_services_text` are stopped after Start/Restart/Reset and again before UI exploit dispatch, leaving listener ports free for both manual and RPC workflows. **Reset & clean** requires typing `RESET`, then runs `down --volumes --remove-orphans` followed by `up -d`; this intentionally deletes lab data, comments, uploads, and other persistent artefacts before recreating the environment.
+
+For manual console verification, open **Edit lab → Quick msfconsole verification** and save the module full name, `Check only` or `Check + exploit`, and one `NAME=value` option per line. The lab page then generates copyable `use`, `set`, `check`, and optional `run` commands. RHOSTS/RPORT always come from the selected saved target, so a stale preset cannot redirect them. The patched block reuses the current console configuration and needs only target host, port, and `check`.
+
+Set `MEGASPLOIT_CONSOLE_COMMAND` to a local wrapper that starts the intended development checkout with the independent module library configured. It is displayed for the analyst to copy, not executed by Rails. Do not store credentials in preset options.
 
 The current implementation registers a lab in place; it does not copy or package the directory. Archive import/export and shared templates are the next storage steps.
 

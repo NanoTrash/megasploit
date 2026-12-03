@@ -33,7 +33,7 @@
 - [ ] Scenarios содержат реальный sanitized output и точные версии.
 - [ ] Специальные/опасные options и последствия объяснены.
 - [ ] Ограничения и untested cases указаны честно.
-- [ ] Создан `research/<CVE>-manual-verification.md` с воспроизводимыми ручными командами, expected output, negative controls, repeat/cleanup и незаполненным личным sign-off.
+- [ ] Создан короткий `research/<CVE>-manual-verification.md`: Start lab в UI, запуск msfconsole, готовый module/target preset, expected session output, patched check, Reset & clean и незаполненный личный sign-off.
 
 ## Фактические проверки автора
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,6 +59,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "exploit_stop_services_text", default: "", null: false
+    t.string "verification_module"
+    t.string "verification_action", default: "exploit", null: false
+    t.text "verification_options_text", default: "", null: false
     t.index ["name"], name: "index_labs_on_name", unique: true
     t.index ["operation_token"], name: "index_labs_on_operation_token", unique: true
     t.index ["project_name"], name: "index_labs_on_project_name", unique: true
