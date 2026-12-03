@@ -47,4 +47,9 @@ RSpec.describe LabTarget do
 
     expect(target).not_to be_valid
   end
+
+  it "accepts a valid Compose service and rejects shell syntax" do
+    expect(build_target(compose_service: "vulnerable-1")).to be_valid
+    expect(build_target(compose_service: "vulnerable;id")).not_to be_valid
+  end
 end

@@ -35,6 +35,11 @@
     </div>
   </div>
   <div>
+    <%= form.label :compose_service, "Compose service (for callback preflight)", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :compose_service, maxlength: 63, placeholder: "vuln", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs text-slate-500">Required on the vulnerable target for Prepare lab container-to-host callback checks. Use the service name from Compose, for example vuln or vulnerable.</p>
+  </div>
+  <div>
     <%= form.label :target_scope_id, "Target scope for module verification", class: "mb-2 block text-sm font-medium text-slate-300" %>
     <%= form.select :target_scope_id, options_from_collection_for_select(TargetScope.enabled.order(:name), :id, :name, target.target_scope_id), { include_blank: "Not linked — health only" }, class: "input-field" %>
     <p class="mt-2 text-xs text-slate-500">Link a scope containing this exact IP and port to enable check/exploit forms.</p>

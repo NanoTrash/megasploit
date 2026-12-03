@@ -1,5 +1,5 @@
 class LabsController < ApplicationController
-  before_action :set_lab, only: [ :show, :edit, :update, :destroy, :logs, :start, :stop, :restart, :reset ]
+  before_action :set_lab, only: [ :show, :edit, :update, :destroy, :logs, :start, :prepare, :stop, :restart, :reset, :reset_stop ]
 
   def index
     @labs = Lab.includes(:lab_targets).order(:name)
@@ -59,6 +59,10 @@ class LabsController < ApplicationController
     queue_operation("start")
   end
 
+  def prepare
+    queue_operation("prepare")
+  end
+
   def stop
     queue_operation("stop")
   end
@@ -71,6 +75,12 @@ class LabsController < ApplicationController
     return redirect_to @lab, alert: "Type RESET to confirm container and volume replacement." unless params[:reset_confirmation] == "RESET"
 
     queue_operation("reset")
+  end
+
+  def reset_stop
+    return redirect_to @lab, alert: "Type RESET to confirm container and volume replacement." unless params[:reset_confirmation] == "RESET"
+
+    queue_operation("reset_stop")
   end
 
   private
@@ -93,6 +103,7 @@ class LabsController < ApplicationController
           operation_state: "running",
           operation_token: token,
           operation_output: nil,
+          operation_steps: [],
           operation_started_at: Time.current,
           operation_finished_at: nil
         )

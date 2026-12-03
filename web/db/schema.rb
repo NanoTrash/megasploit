@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -38,6 +38,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "target_scope_id"
+    t.string "compose_service"
     t.index ["lab_id", "name"], name: "index_lab_targets_on_lab_id_and_name", unique: true
     t.index ["lab_id"], name: "index_lab_targets_on_lab_id"
     t.index ["target_scope_id"], name: "index_lab_targets_on_target_scope_id"
@@ -62,6 +63,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.string "verification_module"
     t.string "verification_action", default: "exploit", null: false
     t.text "verification_options_text", default: "", null: false
+    t.jsonb "operation_steps", default: [], null: false
     t.index ["name"], name: "index_labs_on_name", unique: true
     t.index ["operation_token"], name: "index_labs_on_operation_token", unique: true
     t.index ["project_name"], name: "index_labs_on_project_name", unique: true

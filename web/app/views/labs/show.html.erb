@@ -7,17 +7,19 @@
     <p class="eyebrow">Saved Compose laboratory</p>
     <div class="mt-2 flex flex-wrap items-center gap-3">
       <h1 class="text-3xl font-black tracking-tight text-white"><%= @lab.name %></h1>
-      <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= lab_operation_classes(@lab.operation_state) %>"><%= @lab.operation_state %></span>
+      <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= lab_operation_classes(@lab.operation_state) %>"><%= lab_status_label(@lab) %></span>
     </div>
     <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-400"><%= @lab.description.presence || "No lab notes yet." %></p>
     <code class="mt-2 block break-all text-xs text-slate-500"><%= @lab.working_directory %></code>
   </div>
   <div class="flex flex-wrap gap-2">
-    <%= button_to "Start", start_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-primary" %>
+    <%= button_to "Prepare lab", prepare_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-primary" %>
     <%= button_to "Stop", stop_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-secondary" %>
     <%= button_to "Restart", restart_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-secondary" %>
   </div>
 </div>
+
+<%= render "operation_status", status: lab_readiness_status(@lab) %>
 
 <div class="mt-5 flex flex-wrap gap-4 text-sm">
   <%= link_to "Compose logs", logs_lab_path(@lab), class: "font-medium text-cyan-300 hover:text-cyan-200" %>
@@ -41,9 +43,9 @@
       <li class="flex gap-4">
         <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-sm font-bold text-slate-950">1</span>
         <div class="min-w-0 flex-1">
-          <h3 class="font-semibold text-white">Start the lab</h3>
-          <p class="my-3 text-sm text-slate-400">Click once, then refresh until the targets below show <strong class="text-emerald-300">reachable</strong>.</p>
-          <%= button_to "Start lab", start_lab_path(@lab, anchor: "quick-verification"), disabled: @lab.operation_in_progress?, class: "btn-primary" %>
+          <h3 class="font-semibold text-white">Prepare the lab</h3>
+          <p class="my-3 text-sm text-slate-400">Starts containers and checks target health, listener ports, and container-to-host callbacks. This page updates automatically until the lab is <strong class="text-emerald-300">Ready for verification</strong>.</p>
+          <%= button_to "Prepare lab", prepare_lab_path(@lab, anchor: "quick-verification"), disabled: @lab.operation_in_progress?, class: "btn-primary" %>
         </div>
       </li>
       <li class="flex gap-4">
@@ -87,17 +89,23 @@
         </div>
       </li>
     </ol>
-    <p class="mt-6 border-t border-white/10 pt-4 text-sm leading-6 text-slate-400">Finish with <code>sessions -K</code> and <code>exit</code> in msfconsole. Use <strong class="text-amber-100">Reset &amp; clean</strong> below to remove exploit artifacts and restore the lab.</p>
+    <p class="mt-6 border-t border-white/10 pt-4 text-sm leading-6 text-slate-400">Finish with <code>sessions -K</code> and <code>exit</code> in msfconsole. Use <strong class="text-amber-100">Reset &amp; clean</strong> to restore the lab, or <strong class="text-amber-100">Reset &amp; Stop</strong> to remove exploit artifacts and stop everything.</p>
   </section>
 <% end %>
 
 <section class="panel mt-6 border-amber-400/20 p-5">
   <h2 class="text-lg font-bold text-amber-100">Reset & clean artifacts</h2>
-  <p class="mt-2 max-w-3xl text-sm leading-6 text-amber-100/70">Removes this Compose project's containers and named volumes, then recreates the lab from its saved definition. This clears exploit uploads, comments, database changes, and other persistent artefacts. It does not delete images or source files.</p>
-  <%= form_with url: reset_lab_path(@lab), method: :post, class: "mt-4 flex flex-col gap-3 sm:flex-row" do %>
-    <%= text_field_tag :reset_confirmation, "", required: true, placeholder: "Type RESET", autocomplete: "off", class: "input-field sm:max-w-xs" %>
-    <%= submit_tag "Reset & clean lab", disabled: @lab.operation_in_progress?, class: "btn-secondary text-amber-100" %>
-  <% end %>
+  <p class="mt-2 max-w-3xl text-sm leading-6 text-amber-100/70">Removes this Compose project's containers and named volumes. Reset & clean recreates the lab; Reset & Stop recreates a clean state and then stops it. Images, source files, and Megasploit evidence remain intact.</p>
+  <div class="mt-4 grid gap-4 xl:grid-cols-2">
+    <%= form_with url: reset_lab_path(@lab), method: :post, class: "flex flex-col gap-3 sm:flex-row" do %>
+      <%= text_field_tag :reset_confirmation, "", required: true, placeholder: "Type RESET", autocomplete: "off", class: "input-field sm:max-w-xs" %>
+      <%= submit_tag "Reset & clean lab", disabled: @lab.operation_in_progress?, class: "btn-secondary text-amber-100" %>
+    <% end %>
+    <%= form_with url: reset_stop_lab_path(@lab), method: :post, class: "flex flex-col gap-3 sm:flex-row" do %>
+      <%= text_field_tag :reset_confirmation, "", required: true, placeholder: "Type RESET", autocomplete: "off", class: "input-field sm:max-w-xs" %>
+      <%= submit_tag "Reset & Stop", disabled: @lab.operation_in_progress?, class: "btn-secondary text-amber-100" %>
+    <% end %>
+  </div>
 </section>
 
 <%= render "shared/rpc_error", title: "Lab status needs attention", message: @error %>
@@ -105,14 +113,17 @@
 <% if @lab.operation.present? %>
   <section class="panel mt-6 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-bold text-white">Last operation: <%= @lab.operation %></h2>
+      <h2 class="text-lg font-bold text-white">Last operation: <%= @lab.operation.humanize %></h2>
       <span class="text-xs text-slate-500"><%= @lab.operation_finished_at || @lab.operation_started_at ? l((@lab.operation_finished_at || @lab.operation_started_at), format: :long) : "Not run yet" %></span>
     </div>
     <% if @lab.operation_in_progress? %>
-      <p class="mt-3 text-sm text-sky-200">Running in the background. Refresh this page for the new state.</p>
+      <p class="mt-3 text-sm text-sky-200">Running in the background. This page refreshes automatically.</p>
     <% end %>
     <% if @lab.operation_output.present? %>
-      <pre class="mt-4 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950/70 p-4 text-xs leading-6 text-slate-300"><%= @lab.operation_output %></pre>
+      <details class="mt-4" <%= "open" if @lab.operation_state == "failed" %>>
+        <summary class="cursor-pointer text-sm font-medium text-slate-400 hover:text-cyan-300">Operation output</summary>
+        <pre class="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950/70 p-4 text-xs leading-6 text-slate-300"><%= @lab.operation_output %></pre>
+      </details>
     <% end %>
   </section>
 <% end %>

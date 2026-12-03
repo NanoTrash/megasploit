@@ -18,7 +18,7 @@
             <h2 class="text-xl font-bold text-white"><%= link_to lab.name, lab, class: "hover:text-cyan-300" %></h2>
             <p class="mt-1 font-mono text-xs text-cyan-300"><%= lab.project_name %></p>
           </div>
-          <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= lab_operation_classes(lab.operation_state) %>"><%= lab.operation_state %></span>
+          <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= lab_operation_classes(lab.operation_state) %>"><%= lab_status_label(lab) %></span>
         </div>
         <p class="mt-4 text-sm leading-6 text-slate-400"><%= lab.description.presence || "No lab notes yet." %></p>
         <div class="mt-4 flex flex-wrap gap-2">

@@ -8,9 +8,11 @@ Rails.application.routes.draw do
     member do
       get :logs
       post :start
+      post :prepare
       post :stop
       post :restart
       post :reset
+      post :reset_stop
     end
     resources :targets, controller: :lab_targets, only: [ :new, :create, :edit, :update, :destroy ]
   end

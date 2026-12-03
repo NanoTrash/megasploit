@@ -14,6 +14,7 @@ class LabTarget < ApplicationRecord
   validates :scheme, inclusion: { in: SCHEMES }
   validates :purpose, inclusion: { in: PURPOSES }
   validates :expected_version, length: { maximum: 100 }, allow_blank: true
+  validates :compose_service, length: { maximum: 63 }, format: { with: /\A[a-zA-Z0-9_.-]+\z/ }, allow_blank: true
   validates :health_path, presence: true, length: { maximum: 1000 }, format: { with: %r{\A/[^\r\n]*\z} }
   validate :host_is_local_or_private
 

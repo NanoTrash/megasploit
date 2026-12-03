@@ -8,9 +8,11 @@ class LabOperationJob < ApplicationJob
 
     output = case operation
     when "start" then Labs::Compose.new(@lab).start
+    when "prepare" then Labs::Prepare.new(@lab).call { |steps| update_operation_steps(steps) }
     when "stop" then Labs::Compose.new(@lab).stop
     when "restart" then Labs::Compose.new(@lab).restart
     when "reset" then Labs::Compose.new(@lab).reset
+    when "reset_stop" then Labs::Compose.new(@lab).reset_stop
     else
       raise ArgumentError, "Unsupported lab operation"
     end
@@ -25,6 +27,14 @@ class LabOperationJob < ApplicationJob
 
   def current_operation?
     @lab.operation_state == "running" && @lab.operation_token == @operation_token
+  end
+
+  def update_operation_steps(steps)
+    @lab.with_lock do
+      next unless current_operation?
+
+      @lab.update!(operation_steps: steps)
+    end
   end
 
   def finish(state, output)

@@ -43,6 +43,6 @@ class LabTargetsController < ApplicationController
   end
 
   def target_params
-    params.require(:lab_target).permit(:name, :host, :port, :scheme, :purpose, :expected_version, :health_path, :target_scope_id)
+    params.require(:lab_target).permit(:name, :host, :port, :scheme, :purpose, :expected_version, :compose_service, :health_path, :target_scope_id)
   end
 end

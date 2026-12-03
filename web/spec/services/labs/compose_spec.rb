@@ -52,6 +52,20 @@ RSpec.describe Labs::Compose do
     expect(response.success).to be(false)
   end
 
+  it "cleans and then stops the entire project" do
+    service = compose
+    allow(service).to receive(:execute).and_return(result("removed"), result("recreated"), result("payload stopped"), result("project stopped"))
+
+    response = service.reset_stop
+
+    expect(service).to have_received(:execute).with([ "down", "--volumes", "--remove-orphans" ], timeout: 120).ordered
+    expect(service).to have_received(:execute).with([ "up", "-d" ], timeout: 180).ordered
+    expect(service).to have_received(:execute).with([ "stop", "payload" ], timeout: 30).ordered
+    expect(service).to have_received(:execute).with([ "stop" ], timeout: 90).ordered
+    expect(response.success).to be(true)
+    expect(response.output).to include("recreated", "project stopped")
+  end
+
   it "leaves listener ports free after a clean reset" do
     service = compose
     allow(service).to receive(:execute).and_return(result("removed"), result("recreated"), result("payload stopped"))

@@ -1,5 +1,5 @@
 class Lab < ApplicationRecord
-  OPERATIONS = %w[start stop restart reset].freeze
+  OPERATIONS = %w[start stop restart reset reset_stop prepare].freeze
   OPERATION_STATES = %w[idle running succeeded failed].freeze
 
   has_many :lab_targets, dependent: :destroy
@@ -37,6 +37,14 @@ class Lab < ApplicationRecord
 
   def operation_in_progress?
     operation_state == "running"
+  end
+
+  def ready_for_verification?
+    operation == "prepare" && operation_state == "succeeded"
+  end
+
+  def clean_and_stopped?
+    operation == "reset_stop" && operation_state == "succeeded"
   end
 
   def verification_configured?

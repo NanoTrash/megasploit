@@ -38,6 +38,20 @@ RSpec.describe LabOperationJob do
     expect(@lab.operation_output).to eq("Port is already allocated")
   end
 
+  it "persists preparation steps as they complete" do
+    service = instance_double(Labs::Prepare)
+    allow(Labs::Prepare).to receive(:new).with(@lab).and_return(service)
+    steps = [ { "name" => "Compose services", "state" => "succeeded", "detail" => "started" } ]
+    allow(service).to receive(:call).and_yield(steps).and_return(Labs::Compose::Result.new(output: "Ready for verification", success: true))
+    @lab.update!(operation: "prepare")
+
+    described_class.perform_now(@lab.id, "current-token", "prepare")
+
+    expect(@lab.reload.operation_state).to eq("succeeded")
+    expect(@lab.operation_steps).to eq(steps)
+    expect(@lab.operation_output).to eq("Ready for verification")
+  end
+
   it "does not let a stale job overwrite a newer operation" do
     allow(compose).to receive(:start)
     described_class.perform_now(@lab.id, "stale-token", "start")

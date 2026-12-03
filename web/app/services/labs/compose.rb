@@ -35,10 +35,22 @@ module Labs
       Result.new(output: clean_output([ stopped.output, started.output ].join, OUTPUT_LIMIT), success: started.success)
     end
 
+    def reset_stop
+      reset_result = reset
+      return reset_result unless reset_result.success
+
+      stopped = stop
+      Result.new(output: clean_output([ reset_result.output, stopped.output ].join, OUTPUT_LIMIT), success: stopped.success)
+    end
+
     def stop_services(services = @lab.exploit_stop_services)
       return Result.new(output: "", success: true) if services.empty?
 
       execute([ "stop", *services ], timeout: 30)
+    end
+
+    def exec(service, *arguments)
+      execute([ "exec", "-T", service, *arguments ], timeout: 20)
     end
 
     def logs
