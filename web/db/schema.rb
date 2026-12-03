@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_040200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,6 +24,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_040200) do
     t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable"
     t.index ["created_at"], name: "index_audit_events_on_created_at"
     t.index ["user_id"], name: "index_audit_events_on_user_id"
+  end
+
+  create_table "lab_targets", force: :cascade do |t|
+    t.bigint "lab_id", null: false
+    t.string "name", null: false
+    t.string "host", null: false
+    t.integer "port", null: false
+    t.string "scheme", default: "http", null: false
+    t.string "purpose", default: "other", null: false
+    t.string "expected_version"
+    t.string "health_path", default: "/", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "target_scope_id"
+    t.index ["lab_id", "name"], name: "index_lab_targets_on_lab_id_and_name", unique: true
+    t.index ["lab_id"], name: "index_lab_targets_on_lab_id"
+    t.index ["target_scope_id"], name: "index_lab_targets_on_target_scope_id"
+  end
+
+  create_table "labs", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.string "working_directory", null: false
+    t.string "project_name", null: false
+    t.text "compose_files_text", default: "docker-compose.yml", null: false
+    t.text "services_text", default: "", null: false
+    t.string "operation"
+    t.string "operation_state", default: "idle", null: false
+    t.string "operation_token"
+    t.text "operation_output"
+    t.datetime "operation_started_at"
+    t.datetime "operation_finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.text "exploit_stop_services_text", default: "", null: false
+    t.index ["name"], name: "index_labs_on_name", unique: true
+    t.index ["operation_token"], name: "index_labs_on_operation_token", unique: true
+    t.index ["project_name"], name: "index_labs_on_project_name", unique: true
   end
 
   create_table "module_runs", force: :cascade do |t|
@@ -43,12 +81,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_040200) do
     t.datetime "finished_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "action", default: "check", null: false
+    t.bigint "lab_target_id"
+    t.string "payload"
+    t.jsonb "module_options", default: {}, null: false
+    t.integer "session_id"
+    t.jsonb "session_info", default: {}, null: false
+    t.boolean "session_closed", default: false, null: false
     t.index ["created_at"], name: "index_module_runs_on_created_at"
     t.index ["idempotency_key"], name: "index_module_runs_on_idempotency_key", unique: true
+    t.index ["lab_target_id"], name: "index_module_runs_on_lab_target_id"
     t.index ["rpc_uuid"], name: "index_module_runs_on_rpc_uuid", unique: true
     t.index ["state"], name: "index_module_runs_on_state"
     t.index ["target_scope_id"], name: "index_module_runs_on_target_scope_id"
     t.index ["user_id"], name: "index_module_runs_on_user_id"
+  end
+
+  create_table "msf_instances", force: :cascade do |t|
+    t.string "singleton_key", default: "default", null: false
+    t.string "name", null: false
+    t.string "base_url", null: false
+    t.text "api_token", null: false
+    t.string "ca_file"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["singleton_key"], name: "index_msf_instances_on_singleton_key", unique: true
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -81,6 +138,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_040200) do
   end
 
   add_foreign_key "audit_events", "users"
+  add_foreign_key "lab_targets", "labs"
+  add_foreign_key "lab_targets", "target_scopes"
+  add_foreign_key "module_runs", "lab_targets"
   add_foreign_key "module_runs", "target_scopes"
   add_foreign_key "module_runs", "users"
   add_foreign_key "sessions", "users"

@@ -10,9 +10,25 @@
     </div>
     <h1 class="mt-5 max-w-4xl text-3xl font-black tracking-tight text-white"><%= @module["name"] %></h1>
     <code class="mt-3 block break-all text-sm text-cyan-300"><%= @module["fullname"] %></code>
-    <% if @module["check"] && (Current.user.operator? || Current.user.admin?) %>
-      <div class="mt-5">
-        <%= link_to "Run check", new_run_path(type: @module["type"], fullname: @module["fullname"]), class: "btn-primary" %>
+    <% if @lab_target %>
+      <div class="mt-5 rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-4">
+        <p class="text-xs uppercase tracking-wider text-cyan-200">Selected lab target</p>
+        <p class="mt-1 text-sm font-medium text-white"><%= @lab_target.lab.name %> · <%= @lab_target.name %></p>
+        <code class="mt-1 block text-sm text-cyan-300"><%= @lab_target.endpoint %> · <%= @lab_target.expected_version.presence || "version not set" %></code>
+      </div>
+    <% end %>
+    <% if Current.user.operator? || Current.user.admin? %>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <% if @module["check"] %>
+          <%= link_to "Run check", new_run_path(type: @module["type"], fullname: @module["fullname"], operation: :check, lab_target_id: @lab_target&.id), class: "btn-primary" %>
+        <% end %>
+        <% if @module["type"] == "exploit" %>
+          <% if @lab_target&.target_scope %>
+            <%= link_to "Exploit in lab", new_run_path(type: @module["type"], fullname: @module["fullname"], operation: :exploit, lab_target_id: @lab_target.id), class: "btn-secondary text-rose-200" %>
+          <% else %>
+            <%= link_to "Select lab target for exploit", labs_path, class: "btn-secondary" %>
+          <% end %>
+        <% end %>
       </div>
     <% end %>
     <div class="mt-5 max-w-4xl text-sm leading-7 text-slate-400"><%= simple_format @module["description"] %></div>

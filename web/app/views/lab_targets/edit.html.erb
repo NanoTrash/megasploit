@@ -1,0 +1,7 @@
+<% content_for :title, "Edit lab target · Megasploit" %>
+<%= link_to "← Back to lab", @lab, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+<section class="panel mt-5 p-6 sm:p-8">
+  <p class="eyebrow">Verification target</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Edit <%= @target.name %></h1>
+  <%= render "form", lab: @lab, target: @target %>
+</section>

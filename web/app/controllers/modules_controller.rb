@@ -2,12 +2,13 @@ class ModulesController < ApplicationController
   RESULT_LIMIT = 50
 
   def index
+    @lab_target = LabTarget.includes(:lab).find_by(id: params[:lab_target_id]) if params[:lab_target_id].present?
     @query = params[:q].to_s
     @modules = []
     @total = 0
 
     unless MsfRpc::Configuration.configured?
-      @error = "Set MSF_RPC_TOKEN to load the module catalog."
+      @error = "Configure the Metasploit instance to load the module catalog."
       return
     end
 
@@ -19,8 +20,9 @@ class ModulesController < ApplicationController
   end
 
   def show
+    @lab_target = LabTarget.includes(:lab).find_by(id: params[:lab_target_id]) if params[:lab_target_id].present?
     unless MsfRpc::Configuration.configured?
-      @error = "Set MSF_RPC_TOKEN to inspect the module."
+      @error = "Configure the Metasploit instance to inspect the module."
       return
     end
 

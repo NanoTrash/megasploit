@@ -1,57 +1,109 @@
-<% content_for :title, "Run check · Megasploit" %>
+<% content_for :title, "Run #{@run.action} · Megasploit" %>
+<% exploit = @run.action == "exploit" %>
+<% can_submit = @module && @target_scopes.any? && (exploit ? @payloads&.any? && @run.lab_target&.target_scope : @module["check"]) %>
 
-<%= link_to "← Back to module", module_path(type: params[:type] || @run.module_type, fullname: params[:fullname] || @run.fullname), class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+<%= link_to "← Back to module", module_path(type: @run.module_type.presence || params[:type], fullname: @run.fullname.presence || params[:fullname], lab_target_id: @lab_target&.id), class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
 
 <section class="panel mt-5 p-6 sm:p-8">
-  <p class="eyebrow">Explicit authorization required</p>
-  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Run a controlled check</h1>
+  <p class="eyebrow">Lab verification</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white"><%= exploit ? "Run exploit in a saved lab" : "Run a controlled check" %></h1>
   <% if @module %>
     <div class="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-4">
       <p class="font-semibold text-white"><%= @module["name"] %></p>
       <code class="mt-1 block break-all text-xs text-cyan-300"><%= @module["fullname"] %></code>
+      <% if @lab_target %>
+        <p class="mt-3 text-sm text-slate-300"><%= @lab_target.lab.name %> · <%= @lab_target.name %> · <code><%= @lab_target.endpoint %></code></p>
+      <% end %>
     </div>
   <% end %>
 
   <%= render "shared/rpc_error", message: @error %>
   <%= render "shared/model_errors", model: @run %>
 
-  <% if @module && @module["check"] && @target_scopes.any? %>
+  <% if can_submit %>
     <%= form_with model: @run, url: runs_path, class: "mt-6 space-y-5" do |form| %>
+      <%= form.hidden_field :action %>
       <%= form.hidden_field :module_type %>
       <%= form.hidden_field :fullname %>
       <%= form.hidden_field :idempotency_key %>
-      <div>
-        <%= form.label :target_scope_id, "Authorized target scope", class: "mb-2 block text-sm font-medium text-slate-300" %>
-        <%= form.select :target_scope_id, options_from_collection_for_select(@target_scopes, :id, :name, @run.target_scope_id), {}, class: "input-field" %>
-      </div>
+      <%= form.hidden_field :lab_target_id %>
+      <% if @lab_target %>
+        <%= form.hidden_field :target_scope_id %>
+      <% end %>
+
+      <% if @lab_target %>
+        <div class="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500">Authorized scope</p>
+          <p class="mt-1 text-sm text-white"><%= @lab_target.target_scope.name %></p>
+        </div>
+      <% else %>
+        <div>
+          <%= form.label :target_scope_id, "Authorized target scope", class: "mb-2 block text-sm font-medium text-slate-300" %>
+          <%= form.select :target_scope_id, options_from_collection_for_select(@target_scopes, :id, :name, @run.target_scope_id), {}, class: "input-field" %>
+        </div>
+      <% end %>
+
       <div class="grid gap-5 sm:grid-cols-2">
         <div>
           <%= form.label :rhosts, "Target IP address", class: "mb-2 block text-sm font-medium text-slate-300" %>
-          <%= form.text_field :rhosts, required: true, class: "input-field font-mono" %>
+          <%= form.text_field :rhosts, required: true, readonly: @lab_target.present?, class: "input-field font-mono" %>
         </div>
         <div>
           <%= form.label :rport, "Target port", class: "mb-2 block text-sm font-medium text-slate-300" %>
-          <%= form.number_field :rport, required: true, min: 1, max: 65535, class: "input-field font-mono" %>
+          <%= form.number_field :rport, required: true, min: 1, max: 65535, readonly: @lab_target.present?, class: "input-field font-mono" %>
         </div>
       </div>
+
+      <% if exploit %>
+        <div>
+          <%= form.label :payload, "Compatible payload", class: "mb-2 block text-sm font-medium text-slate-300" %>
+          <%= form.select :payload, @payloads, {}, required: true, class: "input-field font-mono" %>
+        </div>
+
+        <details class="rounded-xl border border-white/10 bg-white/[0.025] p-4" open>
+          <summary class="cursor-pointer text-sm font-semibold text-slate-200">Callback and module options</summary>
+          <p class="mt-2 text-xs leading-5 text-slate-500">Only fixed module/callback options are accepted. RHOSTS/RPORT always come from the saved lab target. AllowNoCleanup is not exposed.</p>
+          <div class="mt-4 grid gap-5 sm:grid-cols-2">
+            <% @run.module_options.each do |name, value| %>
+              <% field_id = "module_run_module_options_#{name}" %>
+              <% field_name = "module_run[module_options][#{name}]" %>
+              <div>
+                <%= label_tag field_id, name, class: "mb-2 block text-sm font-medium text-slate-300" %>
+                <% if ModuleRun::BOOLEAN_OPTIONS.include?(name) %>
+                  <%= select_tag field_name, options_for_select([ [ "true", "true" ], [ "false", "false" ] ], value.to_s), id: field_id, class: "input-field" %>
+                <% elsif ModuleRun::PORT_OPTIONS.include?(name) %>
+                  <%= number_field_tag field_name, value, id: field_id, required: true, min: 1, max: 65535, class: "input-field font-mono" %>
+                <% elsif ModuleRun::INTEGER_OPTIONS.include?(name) %>
+                  <%= number_field_tag field_name, value, id: field_id, required: true, min: 1, class: "input-field font-mono" %>
+                <% else %>
+                  <%= text_field_tag field_name, value, id: field_id, required: true, class: "input-field font-mono" %>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </details>
+      <% end %>
+
       <div class="rounded-xl border border-amber-400/20 bg-amber-400/10 p-4">
-        <p class="text-sm font-semibold text-amber-200">This action calls only <code>module.check</code>.</p>
-        <p class="mt-1 text-sm leading-6 text-amber-100/70">No exploit payload or interactive session is requested. The server will revalidate the target, scope, module metadata, and confirmation before dispatch.</p>
+        <% if exploit %>
+          <p class="text-sm font-semibold text-amber-200">This executes the exploit and payload only against the saved lab target.</p>
+          <p class="mt-1 text-sm leading-6 text-amber-100/70">Configured helper services are stopped before dispatch. The resulting session is recorded and closed. Verify module cleanup in the result, then use Reset & clean to replace containers and volumes.</p>
+        <% else %>
+          <p class="text-sm font-semibold text-amber-200">This action calls only <code>module.check</code>.</p>
+          <p class="mt-1 text-sm leading-6 text-amber-100/70">The server revalidates the saved target, scope, module metadata, and confirmation before dispatch.</p>
+        <% end %>
         <label class="mt-4 flex items-start gap-3 text-sm text-amber-100">
           <%= check_box_tag :confirmation, "1", false, required: true, class: "mt-1 h-4 w-4 rounded border-amber-300/30 bg-slate-900 text-amber-300" %>
-          <span>I confirm that I am authorized to check this exact IP address and port within the selected scope.</span>
+          <span>I confirm this authorized lab <%= @run.action %> against <%= @run.rhosts %>:<%= @run.rport %>.</span>
         </label>
       </div>
-      <%= form.submit "Confirm and queue check", class: "btn-primary" %>
+      <%= form.submit "Confirm and queue #{@run.action}", class: "btn-primary" %>
     <% end %>
-  <% elsif @module && !@module["check"] %>
-    <p class="mt-5 text-sm text-slate-400">This module does not support <code>check</code>. No execution action is available.</p>
+  <% elsif @module && exploit && @run.lab_target.nil? %>
+    <p class="mt-5 text-sm text-amber-200">Select a linked lab target before running an exploit.</p>
+  <% elsif @module && !@module["check"] && !exploit %>
+    <p class="mt-5 text-sm text-slate-400">This module does not support <code>check</code>. No check action is available.</p>
   <% elsif @target_scopes.empty? %>
-    <div class="mt-5 rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm text-slate-400">
-      No enabled target scope exists. An administrator must create one before this check can run.
-      <% if Current.user.admin? %>
-        <%= link_to "Create a scope", new_target_scope_path, class: "ml-1 font-medium text-cyan-300" %>
-      <% end %>
-    </div>
+    <div class="mt-5 rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm text-slate-400">No enabled target scope exists. Create and link one before verification.</div>
   <% end %>
 </section>

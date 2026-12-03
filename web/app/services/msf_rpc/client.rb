@@ -11,10 +11,26 @@ module MsfRpc
 
   class Client
     DEFAULT_PATH = "/api/v1/json-rpc"
-    LOOPBACK_HOSTS = %w[localhost 127.0.0.1 ::1].freeze
+    LOOPBACK_HOSTS = %w[localhost 127.0.0.1 ::1 [::1]].freeze
+
+    def self.parse_base_url(base_url)
+      uri = URI.parse(base_url.to_s)
+      unless uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.blank? && uri.query.blank? && uri.fragment.blank?
+        raise ArgumentError, "RPC URL must be a valid HTTP(S) URL without credentials, query, or fragment"
+      end
+
+      if uri.scheme == "http" && LOOPBACK_HOSTS.exclude?(uri.host) && ENV["ALLOW_INSECURE_RPC"] != "1"
+        raise ArgumentError, "Plain HTTP is allowed only for loopback Metasploit connections"
+      end
+
+      uri.path = DEFAULT_PATH if uri.path.blank? || uri.path == "/"
+      uri
+    rescue URI::InvalidURIError
+      raise ArgumentError, "RPC URL must be a valid HTTP(S) URL without credentials, query, or fragment"
+    end
 
     def initialize(base_url:, token:, open_timeout: 3, read_timeout: 10, ca_file: nil)
-      @base_url = URI.parse(base_url)
+      @base_url = self.class.parse_base_url(base_url)
       @token = token.to_s
       @open_timeout = open_timeout
       @read_timeout = read_timeout
@@ -46,6 +62,14 @@ module MsfRpc
       call("module.check", [ type.to_s, fullname.to_s, options ])
     end
 
+    def execute_module(type, fullname, options)
+      call("module.execute", [ type.to_s, fullname.to_s, options ])
+    end
+
+    def compatible_payloads(fullname)
+      Array(call("module.compatible_payloads", [ fullname.to_s ])["payloads"])
+    end
+
     def running_stats
       call("module.running_stats")
     end
@@ -70,18 +94,13 @@ module MsfRpc
       call("session.list") || {}
     end
 
+    def stop_session(session_id)
+      call("session.stop", [ session_id.to_s ])
+    end
+
     private
 
     def validate_configuration!
-      unless @base_url.is_a?(URI::HTTP) && @base_url.host.present?
-        raise ArgumentError, "MSF_RPC_URL must be a valid HTTP(S) URL"
-      end
-
-      if @base_url.scheme == "http" && LOOPBACK_HOSTS.exclude?(@base_url.host) && ENV["ALLOW_INSECURE_RPC"] != "1"
-        raise ArgumentError, "Plain HTTP is allowed only for loopback Metasploit connections"
-      end
-
-      @base_url.path = DEFAULT_PATH if @base_url.path.blank? || @base_url.path == "/"
       raise ArgumentError, "MSF_RPC_TOKEN is required" if @token.empty?
     end
 

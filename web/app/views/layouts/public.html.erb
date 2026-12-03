@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html class="scroll-smooth">
+  <head>
+    <title><%= content_for(:title) || "Megasploit — от модуля до проверки без ожидания" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Megasploit помогает разработчикам хранить Metasploit-модули и лаборатории, быстро запускать окружение и готовить проверенные upstream PR.">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
+    <div class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_15%_10%,rgba(34,211,238,0.10),transparent_32%),radial-gradient(circle_at_90%_30%,rgba(99,102,241,0.10),transparent_30%)]"></div>
+    <header class="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+      <%= link_to root_path, class: "flex items-center gap-3", aria: { label: "Megasploit — главная" } do %>
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400 text-lg font-black text-slate-950 shadow-lg shadow-cyan-400/20">M</span>
+        <span>
+          <span class="block text-sm font-bold tracking-tight text-white">megasploit</span>
+          <span class="block text-xs text-slate-500">module workbench</span>
+        </span>
+      <% end %>
+      <nav class="flex items-center gap-5" aria-label="Public navigation">
+        <%= link_to "Как это работает", root_path(anchor: :workflow), class: "hidden text-sm font-medium text-slate-400 transition hover:text-white sm:inline" %>
+        <%= link_to "Войти", new_session_path, class: "btn-secondary px-4 py-2" %>
+      </nav>
+    </header>
+    <main><%= yield %></main>
+    <footer class="mx-auto flex w-full max-w-7xl flex-col gap-2 border-t border-white/10 px-5 py-7 text-xs leading-5 text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <p>Megasploit — независимый developer tool, не аффилированный с Rapid7.</p>
+      <p>Для собственных модулей и авторизованных лабораторных проверок.</p>
+    </footer>
+  </body>
+</html>

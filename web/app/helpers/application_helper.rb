@@ -14,6 +14,19 @@ module ApplicationHelper
     end
   end
 
+  def lab_operation_classes(state)
+    case state
+    when "succeeded"
+      "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+    when "failed"
+      "border-rose-400/20 bg-rose-400/10 text-rose-300"
+    when "running"
+      "border-sky-400/20 bg-sky-400/10 text-sky-300"
+    else
+      "border-slate-400/20 bg-slate-400/10 text-slate-300"
+    end
+  end
+
   def module_reference_url(reference)
     kind, value = reference
     return value if value.start_with?("http://", "https://")

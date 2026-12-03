@@ -1,0 +1,40 @@
+<%= render "shared/model_errors", model: lab %>
+
+<%= form_with model: lab, class: "mt-6 space-y-5" do |form| %>
+  <div>
+    <%= form.label :name, class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :name, required: true, maxlength: 80, placeholder: "CVE-2026-3844 Breeze", class: "input-field" %>
+  </div>
+  <div>
+    <%= form.label :description, class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_area :description, rows: 3, maxlength: 2000, placeholder: "Vulnerable Breeze 2.4.4 and patched 2.4.5 for module verification", class: "input-field" %>
+  </div>
+  <div>
+    <%= form.label :working_directory, "Existing Compose lab directory", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :working_directory, required: true, placeholder: "/home/user/git/megasploit/.work/CVE-2026-3844-Lab", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs leading-5 text-slate-500">Absolute path inside MEGASPLOIT_LABS_ROOT. The directory is registered in place and is not copied or deleted.</p>
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <%= form.label :project_name, "Compose project", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :project_name, required: true, maxlength: 63, placeholder: "cve-2026-3844-lab", class: "input-field font-mono" %>
+      <p class="mt-2 text-xs text-slate-500">Stable project name prevents operations against another lab.</p>
+    </div>
+    <div>
+      <%= form.label :services_text, "Managed services (optional)", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :services_text, placeholder: "vuln_db patched_db vuln patched", class: "input-field font-mono" %>
+      <p class="mt-2 text-xs text-slate-500">Blank manages all services. Stop always stops the whole project.</p>
+    </div>
+  </div>
+  <div>
+    <%= form.label :exploit_stop_services_text, "Helper services to stop before exploit", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :exploit_stop_services_text, placeholder: "payload", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs text-slate-500">Use when the module starts its own listener on a port otherwise occupied by a helper container. Breeze uses payload on port 9100.</p>
+  </div>
+  <div>
+    <%= form.label :compose_files_text, "Compose files", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :compose_files_text, required: true, placeholder: "docker-compose.yml docker-compose.module.yml", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs text-slate-500">Relative paths in override order. No absolute paths or traversal outside the registered lab.</p>
+  </div>
+  <%= form.submit lab.persisted? ? "Save lab definition" : "Save lab", class: "btn-primary" %>
+<% end %>

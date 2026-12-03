@@ -8,22 +8,26 @@
 - Rails authentication с signed sessions и login rate limiting; роли `viewer`, `operator`, `admin` присутствуют в модели пользователя.
 - Dashboard с версией Metasploit, workspace/job/session counts и module preview.
 - Каталог модулей с поиском и страница деталей: description, targets, notes, references, basic/advanced options.
-- JSON-RPC adapter с фиксированным read-only allowlist, Bearer token из environment, timeouts и TLS verification.
+- JSON-RPC adapter с фиксированным read-only allowlist, timeouts и TLS verification.
+- Admin UI для одного `MsfInstance`: endpoint и CA file, write-only Bearer token с Active Record encryption, audit и приоритет сохранённой записи над environment fallback.
 - RSpec, RuboCop, Brakeman, dependency audits и GitHub Actions с PostgreSQL service.
 - Реальная проверка с Metasploit JSON-RPC, CSRF login/logout и browser screenshots подтверждают работающий срез.
-- Controlled checks: admin создаёт IP/CIDR + port scopes, operator подтверждает конкретную цель, viewer только читает. `module.check` выполняется фоновой задачей с idempotency key, RPC uuid, result/ack, состояниями completed/failed/unknown и audit events. Exploit execution и произвольные RPC-опции отсутствуют.
+- Controlled checks и lab-only exploits используют canonical module fullname, фиксированные callback/module options, idempotency key, RPC uuid, bounded result polling и durable results. Для session-based exploit успех требует фактической новой session; session metadata сохраняется и session закрывается. Произвольные RPC-опции и credentials в params не поддерживаются.
+- Labs: сохранённые Compose definitions, project isolation, background start/stop/restart с operation token, live services, последние 100 log lines и vulnerable/patched targets с HTTP/TCP health. Reset & clean после явного `RESET` выполняет `down --volumes --remove-orphans` и повторный `up`, удаляя exploit artefacts и изменения данных. Helper services, например Breeze `payload`, останавливаются перед exploit.
+- Реальные Breeze 2.4.4/2.4.5 проверки: Start/Stop/Start/Restart, exploit из UI с Meterpreter/www-data evidence, закрытие session, отсутствие PHP payload после FileDropper, patched exploit без session/files и Reset с удалением тестовых comments и восстановлением версий.
 
-Exploit execution, runbooks, scheduler и interactive sessions намеренно отсутствуют. Это не production release: synchronous requests, production secrets, deployment и accessibility hardening остаются следующими этапами. Актуальные команды находятся в `web/README.md`.
+Это developer preview. Archive import/export, Module Workspace, произвольные module-specific required options и полная verification matrix остаются ближайшими этапами. Актуальные команды находятся в `web/README.md`.
 
 ## 1. Продуктовая идея
 
-Megasploit Web — control plane для Metasploit, а не обёртка над текстовой консолью. Приложение должно помогать оператору:
+Megasploit Web — workbench разработчика Metasploit-модулей, а не корпоративный control plane и не обёртка над текстовой консолью. Приложение должно помогать аналитику:
 
-- видеть доступные instances, workspaces, модули, jobs и sessions;
-- понимать параметры, риски и текущее состояние операций;
-- запускать только разрешённые действия против утверждённых целей;
-- сохранять результаты и аудит;
-- превращать повторяемые безопасные процедуры в runbooks.
+- перейти от advisory/CVE к scaffold модуля и документации в локальном Metasploit checkout;
+- один раз сохранить лабораторию и быстро воспроизводить её vulnerable/patched цели;
+- запускать check/exploit в lab, повторять сценарии и проверять cleanup;
+- видеть реальный output, session evidence и причины неудач;
+- подготовить достоверные Scenarios, diff и upstream PR без выдуманных результатов;
+- превращать отлаженные процедуры в будущую автоматизацию анализа защищённости.
 
 `msfconsole` остаётся инструментом разработчика и отладки. Web UI не стремится дублировать каждую команду.
 
@@ -140,6 +144,39 @@ PostgreSQL          Background Jobs
 - [Metasploit MessagePack RPC](https://docs.metasploit.com/docs/using-metasploit/advanced/RPC/how-to-use-metasploit-messagepack-rpc.html)
 - [Metasploit Web Service](https://docs.metasploit.com/docs/using-metasploit/advanced/metasploit-web-service.html)
 - [Rapid7 Acceptance Guidelines: automation belongs outside Framework](https://docs.metasploit.com/docs/development/maintainers/process/guidelines-for-accepting-modules-and-enhancements.html)
+
+### ADR-002: сохранённая конфигурация одного instance
+
+**Статус:** принято и реализовано в `web/`.
+
+**Контекст:** environment variables достаточны для spike, но не дают управляемого admin workflow и не фиксируют изменения конфигурации в audit. Сохранять RPC token открытым текстом в PostgreSQL недопустимо.
+
+**Решение:**
+
+- В MVP существует не более одной записи `MsfInstance`; singleton enforcement подтверждён уникальным индексом БД, а не только валидацией Rails.
+- Только administrator просматривает и изменяет endpoint, token и CA file. Токен шифруется через Active Record encryption и после записи не отображается; пустое поле при редактировании сохраняет текущее значение.
+- Ключи шифрования поступают из environment или Rails credentials и обязательны при production boot. Локальные development/test defaults не предназначены для реальных секретов.
+- Сохранённая запись имеет приоритет над `MSF_RPC_*` environment fallback. Создание, обновление и rotation токена фиксируются без token/ciphertext в audit metadata.
+- HTTPS всегда проверяет сертификат. Custom CA задаётся путём к PEM-файлу на Rails host; отключение TLS verification не поддерживается.
+
+**Последствия:** потеря ключей делает сохранённый токен нечитаемым, поэтому key backup/rotation обязательны в production runbook. Дамп БД содержит ciphertext и endpoint metadata и остаётся чувствительным. Переход на внешний secret manager или несколько instances потребует нового ADR; plaintext token и неявное смешивание нескольких источников конфигурации отклонены.
+
+### ADR-003: developer-first workbench и лаборатории
+
+**Статус:** принято; заменяет enterprise-first очерёдность предыдущего плана.
+
+**Контекст:** продукт создаётся для скорости и удобства аналитика, который исследует новые публичные уязвимости, разрабатывает Metasploit-модули, проверяет их на воспроизводимых лабораториях и публикует качественные upstream PR. Расширенные RBAC/production-функции не сокращают этот путь.
+
+**Решение:**
+
+- Главный workflow: candidate/CVE → module workspace → saved lab → vulnerable/patched/repeat/cleanup verification → evidence → upstream PR.
+- Первый инфраструктурный домен — сохранённые лаборатории с Docker Compose definition, managed services, targets и health/status. Управление Compose использует фиксированные операции и аргументы без shell-строки из браузера.
+- Lab paths ограничены настроенным `MEGASPLOIT_LABS_ROOT`; цели ограничены loopback/private/link-local IP. Это базовая защита от случайного внешнего запуска, а не enterprise authorization system.
+- `check` и позднее `exploit` предназначены для сохранённых lab targets. Session commands и capture реальных Scenarios допустимы внутри этого developer workflow; нынешнее отсутствие exploit execution описывает реализацию, а не долгосрочный продуктовый запрет.
+- Существующие authentication, CSRF, encrypted token и output escaping сохраняются. Дальнейшие RBAC, multi-tenancy, secret manager, production compliance и scheduler откладываются до готовности developer workflow.
+- Следующий вертикальный срез после этого решения: Labs catalog → register existing Compose lab → background start/stop/restart → service/target health → выбор lab target для module verification.
+
+**Последствия:** история запусков нужна прежде всего как воспроизводимое evidence, а не как корпоративный audit. Надёжность jobs остаётся важной для удобства, но не должна вытеснять Labs, module authoring, verification и PR export из ближайших итераций.
 
 ## 5. Граница интеграции
 

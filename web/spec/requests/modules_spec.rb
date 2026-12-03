@@ -54,6 +54,21 @@ RSpec.describe "Modules" do
     expect(response.body).to include("Cannot reach Metasploit")
   end
 
+  it "preserves the selected lab target through search and module links" do
+    target = LabTarget.new(lab: Lab.new(name: "Breeze lab"), name: "Vulnerable", host: "127.0.0.1", port: 8081)
+    target.id = 1
+    relation = instance_double(ActiveRecord::Relation, find_by: target)
+    allow(LabTarget).to receive(:includes).with(:lab).and_return(relation)
+    allow(client).to receive(:search_modules).with("breeze").and_return([ entry ])
+
+    get modules_path, params: { q: "breeze", lab_target_id: target.id }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Breeze lab")
+    expect(response.body).to include('name="lab_target_id"')
+    expect(response.body).to include("lab_target_id=1")
+  end
+
   it "shows module metadata and options" do
     allow(client).to receive(:module_info).with("exploit", "unix/webapp/wp_breeze_gravatar_upload").and_return(
       {

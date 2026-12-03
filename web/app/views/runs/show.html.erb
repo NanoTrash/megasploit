@@ -7,7 +7,7 @@
     <div>
       <p class="eyebrow">Run #<%= @run.id %></p>
       <h1 class="mt-2 break-words text-2xl font-black tracking-tight text-white"><%= @run.fullname %></h1>
-      <p class="mt-2 text-sm text-slate-400"><%= @run.module_type %> · <code><%= @run.rhosts %>:<%= @run.rport %></code> · <%= @run.target_scope.name %></p>
+      <p class="mt-2 text-sm text-slate-400"><%= @run.action %> · <code><%= @run.rhosts %>:<%= @run.rport %></code> · <%= @run.target_scope.name %><% if @run.lab_target %> · <%= link_to @run.lab_target.name, @run.lab_target.lab, class: "text-cyan-300" %><% end %></p>
     </div>
     <span class="inline-flex rounded-full border px-3 py-1.5 text-sm font-semibold <%= run_state_classes(@run.state) %>"><%= @run.state %></span>
   </div>
@@ -20,6 +20,25 @@
   </dl>
 </section>
 
+<% if @run.exploit? %>
+  <section class="panel mt-6 p-5 sm:p-6">
+    <h2 class="text-lg font-bold text-white">Exploit evidence</h2>
+    <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+      <div><dt class="text-xs uppercase tracking-wider text-slate-500">Payload</dt><dd class="mt-1 break-all font-mono text-xs text-slate-300"><%= @run.payload %></dd></div>
+      <div><dt class="text-xs uppercase tracking-wider text-slate-500">Session</dt><dd class="mt-1 text-slate-300"><%= @run.session_id || "Not created" %></dd></div>
+      <div><dt class="text-xs uppercase tracking-wider text-slate-500">Session closed</dt><dd class="mt-1 text-slate-300"><%= @run.session_closed ? "Yes" : "No" %></dd></div>
+      <div><dt class="text-xs uppercase tracking-wider text-slate-500">Session type</dt><dd class="mt-1 text-slate-300"><%= @run.session_info["type"] || "—" %></dd></div>
+    </dl>
+    <% if @run.session_info.present? %>
+      <pre class="mt-4 overflow-x-auto rounded-xl bg-slate-950/60 p-4 text-xs leading-6 text-slate-300"><%= JSON.pretty_generate(@run.session_info) %></pre>
+    <% end %>
+    <details class="mt-4">
+      <summary class="cursor-pointer text-sm font-medium text-slate-300">Module and callback options</summary>
+      <pre class="mt-3 overflow-x-auto rounded-xl bg-slate-950/60 p-4 text-xs leading-6 text-slate-300"><%= JSON.pretty_generate(@run.module_options) %></pre>
+    </details>
+  </section>
+<% end %>
+
 <% if @run.error.present? %>
   <div class="mt-6 rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100"><%= @run.error %></div>
 <% end %>
@@ -29,6 +48,16 @@
     <h2 class="text-lg font-bold text-white">Result</h2>
   </div>
   <% if @run.result.present? %>
+    <% result_payload = @run.result["result"] %>
+    <% if result_payload.is_a?(Hash) && result_payload["code"].present? %>
+      <div class="border-b border-white/5 px-5 py-4">
+        <p class="text-xs uppercase tracking-wider text-slate-500">Check code</p>
+        <p class="mt-1 text-xl font-bold text-white"><%= result_payload["code"] %></p>
+        <p class="mt-1 text-sm text-slate-400"><%= result_payload["message"] %></p>
+      </div>
+    <% elsif @run.exploit? && @run.result["result"].present? %>
+      <p class="border-b border-white/5 px-5 py-4 text-sm text-emerald-200"><%= @run.result["result"] %></p>
+    <% end %>
     <pre class="overflow-x-auto p-5 text-xs leading-6 text-slate-300"><%= JSON.pretty_generate(@run.result) %></pre>
   <% else %>
     <p class="px-5 py-8 text-sm text-slate-500">No result yet. Refresh this page after the background job finishes.</p>

@@ -1,0 +1,69 @@
+class Lab < ApplicationRecord
+  OPERATIONS = %w[start stop restart reset].freeze
+  OPERATION_STATES = %w[idle running succeeded failed].freeze
+
+  has_many :lab_targets, dependent: :destroy
+
+  before_validation :set_project_name
+
+  validates :name, presence: true, uniqueness: true, length: { maximum: 80 }
+  validates :description, length: { maximum: 2000 }, allow_blank: true
+  validates :working_directory, presence: true, length: { maximum: 4096 }
+  validates :project_name, presence: true, uniqueness: true, length: { maximum: 63 }, format: { with: /\A[a-z0-9][a-z0-9_-]*\z/ }
+  validates :compose_files_text, presence: true, length: { maximum: 2000 }
+  validates :services_text, :exploit_stop_services_text, length: { maximum: 2000 }
+  validates :operation, inclusion: { in: OPERATIONS }, allow_nil: true
+  validates :operation_state, inclusion: { in: OPERATION_STATES }
+  validate :working_directory_is_managed
+  validate :compose_files_exist
+  validate :services_are_valid
+  validate :exploit_stop_services_are_valid
+
+  def compose_files
+    compose_files_text.to_s.split(/[\s,]+/).reject(&:empty?)
+  end
+
+  def services
+    services_text.to_s.split(/[\s,]+/).reject(&:empty?)
+  end
+
+  def exploit_stop_services
+    exploit_stop_services_text.to_s.split(/[\s,]+/).reject(&:empty?)
+  end
+
+  def operation_in_progress?
+    operation_state == "running"
+  end
+
+  private
+
+  def set_project_name
+    self.project_name = name.to_s.parameterize if project_name.blank? && name.present?
+  end
+
+  def working_directory_is_managed
+    return if working_directory.blank?
+
+    self.working_directory = Labs::PathPolicy.directory(working_directory)
+  rescue ArgumentError => e
+    errors.add(:working_directory, e.message)
+  end
+
+  def compose_files_exist
+    return if working_directory.blank? || compose_files.empty? || errors[:working_directory].any?
+
+    compose_files.each do |path|
+      Labs::PathPolicy.file(path, working_directory)
+    rescue ArgumentError => e
+      errors.add(:compose_files_text, e.message)
+    end
+  end
+
+  def services_are_valid
+    errors.add(:services_text, "contains an invalid Compose service name") if services.any? { |service| !service.match?(/\A[a-zA-Z0-9_.-]+\z/) }
+  end
+
+  def exploit_stop_services_are_valid
+    errors.add(:exploit_stop_services_text, "contains an invalid Compose service name") if exploit_stop_services.any? { |service| !service.match?(/\A[a-zA-Z0-9_.-]+\z/) }
+  end
+end

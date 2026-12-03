@@ -1,0 +1,11 @@
+<% content_for :title, "Configure Metasploit instance · Megasploit" %>
+
+<%= link_to "← Back to instance settings", msf_instance_path, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+
+<section class="panel mt-5 p-6 sm:p-8">
+  <p class="eyebrow">Connection security</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Configure Metasploit instance</h1>
+  <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Save one lab or private-network JSON-RPC connection. The bearer token uses Active Record encryption; its keys must remain outside the database.</p>
+
+  <%= render "form", instance: @instance %>
+</section>

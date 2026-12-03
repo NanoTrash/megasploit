@@ -1,0 +1,24 @@
+<%= render "shared/model_errors", model: instance %>
+
+<%= form_with model: instance, url: msf_instance_path, method: instance.persisted? ? :patch : :post, class: "mt-6 space-y-5" do |form| %>
+  <div>
+    <%= form.label :name, class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :name, required: true, maxlength: 80, class: "input-field" %>
+  </div>
+  <div>
+    <%= form.label :base_url, "JSON-RPC URL", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.url_field :base_url, required: true, maxlength: 2048, placeholder: "https://127.0.0.1:8083/api/v1/json-rpc", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs leading-5 text-slate-500">HTTPS certificates are always verified. Plain HTTP is accepted only for loopback unless the isolated-lab override is enabled. URL credentials, query strings, and fragments are rejected.</p>
+  </div>
+  <div>
+    <%= form.label :api_token, "RPC bearer token", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.password_field :api_token, value: "", required: !instance.persisted?, maxlength: 4096, autocomplete: "new-password", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs text-slate-500"><%= instance.persisted? ? "Leave blank to keep the current token. Enter a new token to rotate it." : "The token is encrypted before it is stored and is never rendered back into this form." %></p>
+  </div>
+  <div>
+    <%= form.label :ca_file, "Custom CA file (optional)", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :ca_file, maxlength: 4096, placeholder: "/etc/megasploit/metasploit-ca.pem", class: "input-field font-mono" %>
+    <p class="mt-2 text-xs text-slate-500">A readable PEM file on the Rails host. Leave blank to use the system trust store.</p>
+  </div>
+  <%= form.submit instance.persisted? ? "Save instance settings" : "Configure instance", class: "btn-primary" %>
+<% end %>

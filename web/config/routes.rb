@@ -1,9 +1,21 @@
 Rails.application.routes.draw do
-  root "dashboard#show"
+  root "pages#home"
+  get "dashboard", to: "dashboard#show", as: :dashboard
   get "modules/:type/*fullname", to: "modules#show", as: :module, constraints: { type: /exploit|auxiliary|post/ }, format: false
   resources :modules, only: [ :index ]
   resources :runs, only: [ :index, :show, :new, :create ]
+  resources :labs do
+    member do
+      get :logs
+      post :start
+      post :stop
+      post :restart
+      post :reset
+    end
+    resources :targets, controller: :lab_targets, only: [ :new, :create, :edit, :update, :destroy ]
+  end
   resources :target_scopes, only: [ :index, :new, :create ]
+  resource :msf_instance, only: [ :show, :new, :create, :edit, :update ], path: "settings/instance"
   resource :session
   resources :passwords, param: :token
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

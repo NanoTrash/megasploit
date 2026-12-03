@@ -3,11 +3,11 @@
 Megasploit — рабочее название проекта с двумя самостоятельными, но взаимодополняющими направлениями:
 
 1. **Metasploit Contributions** — исследование публично раскрытых уязвимостей и подготовка качественных Ruby-модулей для включения в официальный репозиторий [Rapid7 Metasploit Framework](https://github.com/rapid7/metasploit-framework).
-2. **Megasploit Web** — удобный и безопасный Web UI на Ruby on Rails для управления экземплярами Metasploit, выполнения разрешённых проверок и последующей автоматизации рабочих процессов.
+2. **Megasploit Web** — developer workbench на Ruby on Rails для аналитика ИБ: создание и учёт Metasploit-модулей, сохранение и быстрое развёртывание лабораторий, vulnerable/patched-тестирование, сбор реальных evidence и подготовка upstream PR.
 
 Проект создаётся для пользы сообщества ИБ, развития инженерной экспертизы и формирования проверяемого портфолио. Публикация PR не гарантирует merge: решение принимают maintainers Rapid7.
 
-> Статус: модуль [CVE-2026-3844](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, но PR в Rapid7 ещё не открыт. UI на Rails реализован в [`web/`](web/README.md): аутентификация, dashboard, каталог модулей и controlled `module.check` в утверждённом target scope с фоновым выполнением и audit. Exploit execution по-прежнему отключён. Следующий этап — human review первого PR и дальнейший hardening UI.
+> Статус: модуль [CVE-2026-3844](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, но PR в Rapid7 ещё не открыт. UI на Rails реализован в [`web/`](web/README.md): сохранённые Compose-лаборатории, start/stop/restart, Reset & clean с заменой volumes, vulnerable/patched targets и lab-only check/exploit с session evidence. Breeze 2.4.4 успешно эксплуатируется из UI с последующим cleanup; patched 2.4.5 остаётся negative control. Следующий этап — archive export/import, Module Workspace и PR packaging. Никакие изменения не публикуются в GitHub без явного разрешения пользователя.
 
 ## С чего начать
 

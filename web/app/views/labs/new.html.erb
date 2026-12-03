@@ -1,0 +1,8 @@
+<% content_for :title, "Register lab · Megasploit" %>
+<%= link_to "← Back to labs", labs_path, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+<section class="panel mt-5 p-6 sm:p-8">
+  <p class="eyebrow">Save the environment</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Register a Compose lab</h1>
+  <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Keep the lab definition, managed services, and vulnerable/patched targets together with module verification results.</p>
+  <%= render "form", lab: @lab %>
+</section>

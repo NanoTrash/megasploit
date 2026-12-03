@@ -32,9 +32,13 @@
           </div>
 
           <nav class="mt-5 flex gap-2 overflow-x-auto lg:mt-10 lg:flex-col lg:gap-1.5 lg:overflow-visible" aria-label="Main navigation">
-            <%= link_to root_path, class: "nav-link #{"nav-link-active" if current_page?(root_path)}", aria: { current: (current_page?(root_path) ? "page" : nil) } do %>
+            <%= link_to dashboard_path, class: "nav-link #{"nav-link-active" if current_page?(dashboard_path)}", aria: { current: (current_page?(dashboard_path) ? "page" : nil) } do %>
               <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
               Overview
+            <% end %>
+            <%= link_to labs_path, class: "nav-link #{"nav-link-active" if %w[labs lab_targets].include?(controller_name)}", aria: { current: (%w[labs lab_targets].include?(controller_name) ? "page" : nil) } do %>
+              <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
+              Labs
             <% end %>
             <%= link_to modules_path, class: "nav-link #{"nav-link-active" if controller_name == "modules"}", aria: { current: (controller_name == "modules" ? "page" : nil) } do %>
               <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
@@ -48,6 +52,10 @@
               <%= link_to target_scopes_path, class: "nav-link #{"nav-link-active" if controller_name == "target_scopes"}", aria: { current: (controller_name == "target_scopes" ? "page" : nil) } do %>
                 <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
                 Scopes
+              <% end %>
+              <%= link_to msf_instance_path, class: "nav-link #{"nav-link-active" if controller_name == "msf_instances"}", aria: { current: (controller_name == "msf_instances" ? "page" : nil) } do %>
+                <span class="h-2 w-2 rounded-full bg-current opacity-70"></span>
+                Settings
               <% end %>
             <% end %>
           </nav>

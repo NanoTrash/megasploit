@@ -31,7 +31,7 @@ RSpec.describe "Dashboard" do
     allow(client).to receive(:sessions).and_return({})
     allow(client).to receive(:search_modules).with(no_args).and_return([ entry ])
 
-    get root_path
+    get dashboard_path
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Connected")

@@ -1,0 +1,110 @@
+<% content_for :title, "Megasploit — проверка новых модулей за минуты, а не месяцы" %>
+
+<section class="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:pb-28 lg:pt-20">
+  <div>
+    <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs font-semibold text-cyan-200">
+      <span class="h-2 w-2 rounded-full bg-cyan-300"></span>
+      Developer preview для исследователей Metasploit
+    </div>
+    <h1 class="mt-7 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl">
+      Новый модуль.<br>
+      Своя лаборатория.<br>
+      <span class="text-cyan-300">Проверка за минуты.</span>
+    </h1>
+    <p class="mt-7 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
+      Не ждите 2–3 месяца, чтобы начать проверку. Megasploit хранит модули и их лаборатории, запускает vulnerable/patched-окружение и сохраняет evidence. Вы просто открываете привычную <code class="text-cyan-300">msfconsole</code> и проверяете модуль.
+    </p>
+    <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+      <%= link_to new_session_path, class: "btn-primary px-6 py-3.5 text-base" do %>
+        Перейти к панели Megasploit <span aria-hidden="true" class="ml-2">→</span>
+      <% end %>
+      <%= link_to "Посмотреть workflow", root_path(anchor: :workflow), class: "btn-secondary px-6 py-3.5 text-base" %>
+    </div>
+    <p class="mt-5 text-xs leading-5 text-slate-500">Upstream review остаётся необходим для merge. Megasploit ускоряет разработку, воспроизводимую проверку и подготовку качественного PR.</p>
+  </div>
+
+  <div class="relative">
+    <div class="absolute -inset-8 -z-10 rounded-full bg-cyan-400/10 blur-3xl"></div>
+    <div class="panel overflow-hidden border-cyan-400/15 bg-slate-900/90">
+      <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-slate-500">Сохранённый workflow</p>
+          <p class="mt-1 font-mono text-sm text-cyan-300">CVE-2026-3844</p>
+        </div>
+        <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">Lab ready</span>
+      </div>
+      <div class="p-5 sm:p-6">
+        <p class="text-xs text-slate-500">Модуль</p>
+        <code class="mt-2 block break-all rounded-xl bg-slate-950/80 p-4 text-xs leading-6 text-slate-300">exploit/unix/webapp/<br>wp_breeze_gravatar_upload</code>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-rose-400/15 bg-rose-400/5 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-rose-200">Vulnerable</p>
+            <p class="mt-2 font-mono text-lg text-white">Breeze 2.4.4</p>
+            <p class="mt-1 text-xs text-slate-500">127.0.0.1:8081</p>
+          </div>
+          <div class="rounded-xl border border-emerald-400/15 bg-emerald-400/5 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-200">Patched</p>
+            <p class="mt-2 font-mono text-lg text-white">Breeze 2.4.5</p>
+            <p class="mt-1 text-xs text-slate-500">127.0.0.1:8082</p>
+          </div>
+        </div>
+        <div class="mt-5 rounded-xl bg-slate-950/80 p-4 font-mono text-xs leading-6">
+          <p class="text-slate-500">$ msfconsole</p>
+          <p class="text-slate-300">msf &gt; use exploit/unix/webapp/wp_breeze_gravatar_upload</p>
+          <p class="text-cyan-300">msf &gt; check</p>
+        </div>
+        <div class="mt-5 flex items-center justify-between text-xs text-slate-400">
+          <span>Lab · evidence · cleanup</span>
+          <span class="font-semibold text-emerald-300">Сохранено в Megasploit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="workflow" class="border-y border-white/10 bg-white/[0.025] px-5 py-20 sm:px-8">
+  <div class="mx-auto w-full max-w-7xl">
+    <p class="eyebrow">От идеи до результата</p>
+    <h2 class="mt-3 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-4xl">Вы работаете над модулем. Megasploit убирает повторяемую рутину.</h2>
+    <div class="mt-12 grid gap-6 lg:grid-cols-3">
+      <article class="panel p-6">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-sm font-black text-cyan-300">01</span>
+        <h3 class="mt-5 text-xl font-bold text-white">Сохраните всё связанное</h3>
+        <p class="mt-3 text-sm leading-7 text-slate-400">Модуль, Compose-файлы, версии vulnerable/patched, targets, callbacks, результаты проверок и заметки остаются в одном developer workflow.</p>
+      </article>
+      <article class="panel p-6">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-sm font-black text-cyan-300">02</span>
+        <h3 class="mt-5 text-xl font-bold text-white">Запустите лабораторию</h3>
+        <p class="mt-3 text-sm leading-7 text-slate-400">Start, Stop, Restart, live health и логи — без восстановления команд по старым заметкам. После тестов Reset &amp; clean возвращает чистое окружение.</p>
+      </article>
+      <article class="panel p-6">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-sm font-black text-cyan-300">03</span>
+        <h3 class="mt-5 text-xl font-bold text-white">Проверьте и подготовьте PR</h3>
+        <p class="mt-3 text-sm leading-7 text-slate-400">Используйте msfconsole и свои привычные команды. Megasploit сохраняет результаты, помогает проверить cleanup и формирует основу для достоверных Scenarios и upstream PR.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8">
+  <div class="grid gap-8 lg:grid-cols-2">
+    <div class="panel p-7 sm:p-8">
+      <p class="eyebrow">Скорость исследования</p>
+      <h2 class="mt-3 text-2xl font-black text-white">Не откладывайте модуль из-за очереди на проверку</h2>
+      <p class="mt-4 text-sm leading-7 text-slate-400">Новая публичная уязвимость может быть проверена в вашей лаборатории сразу. Повторяемые запуски, patched control, недоступная цель и cleanup становятся частью одного процесса, а не ручной работы в пяти терминалах.</p>
+    </div>
+    <div class="panel p-7 sm:p-8">
+      <p class="eyebrow">Польза сообществу</p>
+      <h2 class="mt-3 text-2xl font-black text-white">Хороший PR начинается с воспроизводимой лаборатории</h2>
+      <p class="mt-4 text-sm leading-7 text-slate-400">Когда модуль готов, у вас уже есть среда, реальные результаты и история проверок. Остаётся лично просмотреть evidence, оформить вклад и отправить его в upstream — без выдуманных сценариев и обещаний merge.</p>
+    </div>
+  </div>
+
+  <div class="panel relative mt-12 overflow-hidden px-6 py-12 text-center sm:px-10">
+    <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/60 to-transparent"></div>
+    <p class="eyebrow">Ваш следующий модуль</p>
+    <h2 class="mx-auto mt-4 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-4xl">Меньше ожидания. Больше проверенных модулей.</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-400">Откройте панель, выберите сохранённую лабораторию и продолжите исследование с того места, где остановились.</p>
+    <%= link_to "Войти в Megasploit", new_session_path, class: "btn-primary mt-7 px-7 py-3.5 text-base" %>
+  </div>
+</section>

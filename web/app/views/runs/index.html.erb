@@ -22,7 +22,7 @@
         <tbody class="divide-y divide-white/5">
           <% @runs.each do |run| %>
             <tr class="transition hover:bg-white/[0.025]">
-              <td class="px-5 py-4"><span class="inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold <%= run_state_classes(run.state) %>"><%= run.state %></span></td>
+              <td class="px-5 py-4"><span class="inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold <%= run_state_classes(run.state) %>"><%= run.state %></span><span class="ml-2 text-xs text-slate-500"><%= run.action %></span></td>
               <td class="max-w-md px-5 py-4"><%= link_to run.fullname, run_path(run), class: "block truncate font-medium text-slate-100 hover:text-cyan-300" %></td>
               <td class="px-5 py-4"><code class="text-sm text-slate-400"><%= run.rhosts %>:<%= run.rport %></code></td>
               <td class="px-5 py-4 text-sm text-slate-400"><%= run.user.email_address %></td>

@@ -9,8 +9,19 @@
   <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-400"><%= pluralize(@total, "result") %></span>
 </div>
 
+<% if @lab_target %>
+  <section class="panel mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
+    <div>
+      <p class="text-xs uppercase tracking-wider text-slate-500">Verification target</p>
+      <p class="mt-1 text-sm text-white"><%= @lab_target.lab.name %> · <%= @lab_target.name %></p>
+    </div>
+    <code class="text-sm text-cyan-300"><%= @lab_target.endpoint %></code>
+  </section>
+<% end %>
+
 <section class="panel mt-6 p-4 sm:p-5">
   <%= form_with url: modules_path, method: :get, class: "flex flex-col gap-3 sm:flex-row" do |form| %>
+    <%= form.hidden_field :lab_target_id, value: @lab_target.id if @lab_target %>
     <%= form.search_field :q, value: @query, placeholder: "Search modules, e.g. psexec or cve:2026", class: "input-field", aria: { label: "Search Metasploit modules" } %>
     <%= form.submit "Search", class: "btn-primary sm:min-w-28" %>
   <% end %>
@@ -37,7 +48,7 @@
                 <span class="inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold <%= module_type_classes(entry.type) %>"><%= entry.type %></span>
               </td>
               <td class="max-w-xl px-5 py-4">
-                <%= link_to entry.name, module_path(type: entry.type, fullname: entry.fullname), class: "font-medium text-slate-100 transition hover:text-cyan-300" %>
+                <%= link_to entry.name, module_path(type: entry.type, fullname: entry.fullname, lab_target_id: @lab_target&.id), class: "font-medium text-slate-100 transition hover:text-cyan-300" %>
                 <code class="mt-1 block truncate text-xs text-slate-500"><%= entry.fullname %></code>
               </td>
               <td class="px-5 py-4 text-sm capitalize text-slate-400"><%= entry.rank.presence || "—" %></td>

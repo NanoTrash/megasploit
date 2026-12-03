@@ -11,8 +11,19 @@
 - Ruby syntax, RuboCop, msftidy, msftidy_docs пройдены.
 - Topic branch опубликована в `NanoTrash/metasploit-framework`; commits `152de12bb4` и `b4f02be39c`. Ветка `3 behind / 2 ahead` после последнего fetch; новые upstream changes относятся только к Commvault и общей metadata. Перед PR требуется синхронизация и повторный duplicate search (`total_count: 0` на момент review). Дополнительный [pre-flight review](../research/CVE-2026-3844-review.md) исправил PR template, переносимость lab и failure paths.
 - [PR draft](../research/CVE-2026-3844-pr.md) содержит reviewer steps, реальное evidence, untested limits и AI disclosure. Следующее действие — открыть PR в Rapid7 и перейти к сопровождению review. Merge ещё не выполнялся и не заявляется.
-- Rails read-only срез и controlled checks реализованы в `web/`: authentication, live dashboard, module search/details, target scopes, background `module.check`, durable results и audit. Проверены реальные RPC, browser workflows, scope/confirmation negatives и security tooling. Перед production остаются hardening, deployment и reconciliation.
-- Следующий этап по Track A: открыть PR после синхронизации и личного review `Scenarios`. По Track B: production-oriented instance configuration и только затем controlled exploit execution согласно threat model.
+- Rails read-only срез и controlled checks реализованы в `web/`: authentication, live dashboard, module search/details, target scopes, background `module.check`, durable results и audit. Добавлена admin-конфигурация одного `MsfInstance` с зашифрованным токеном, TLS settings и environment fallback. Проверены реальные RPC, browser workflows, scope/confirmation negatives и security tooling. Перед production остаются hardening, deployment, key rotation и reconciliation.
+- Labs реализованы как основной developer workflow: Compose registration, path containment, private-only targets, background start/stop/restart, live `ps`, logs, HTTP/TCP health, lab-only check/exploit и подтверждаемый Reset & clean с `down --volumes` + `up`. Breeze 2.4.4 из UI дала Meterpreter session/www-data evidence; session закрыта, PHP payload удалён модулем, patched 2.4.5 не создала session/files, Reset удалила comments и восстановила обе версии. Archive packaging/export и Module Workspace остаются следующими этапами.
+- Следующий этап по Track A: открыть PR после синхронизации и личного review `Scenarios`. По Track B действует developer-first порядок из ADR-003: archive import/export, Module Workspace и дальнейшее сохранение evidence/PR packaging. Никакие git push/publish не выполняются без явного разрешения пользователя.
+
+### Актуальный developer-first порядок
+
+1. **Labs:** сохранение Compose-лабораторий, start/stop/restart, status/logs, persistent data, vulnerable/patched targets и экспорт определений.
+2. **Module Workspace:** scaffold модуля и документации в локальном Metasploit checkout, metadata/options, Ruby syntax, RuboCop, msftidy и diff.
+3. **Verification:** выбор module + lab target, check/exploit в lab, vulnerable/patched/unreachable/repeat/cleanup matrix, session evidence и сохранение реального output.
+4. **Upstream:** checklist, реальные Scenarios, подготовка branch/diff/PR draft и публикация только по явному действию пользователя.
+5. **Будущая автоматизация анализа защищённости:** повторяемые runbooks и отчёты после надёжного developer workflow.
+
+Базовые controls ограничены local authentication, CSRF, escaping, encrypted token и lab-only targets. Дальнейшие RBAC, multi-tenancy, production secret management/compliance, enterprise audit и scheduler не входят в ближайшие задачи. Существующие реализации этих базовых controls сохраняются без дополнительного усложнения.
 
 ## 1. Подход
 

@@ -49,11 +49,52 @@ RSpec.describe MsfRpc::Client do
     end
   end
 
+  describe "#execute_module" do
+    it "sends only the selected module, target, and normalized options" do
+      request = stub_request(:post, base_url).with { |request|
+        payload = JSON.parse(request.body)
+        payload["method"] == "module.execute" &&
+          payload["params"] == [ "exploit", "exploit/unix/webapp/wp_breeze_gravatar_upload", { "RHOSTS" => "127.0.0.1", "RPORT" => "8081", "PAYLOAD" => "php/meterpreter/reverse_tcp" } ]
+      }.to_return(
+        status: 200,
+        body: { jsonrpc: "2.0", id: "request-id", result: { job_id: 3, uuid: "exploit-uuid" } }.to_json
+      )
+
+      result = client.execute_module(
+        "exploit",
+        "exploit/unix/webapp/wp_breeze_gravatar_upload",
+        "RHOSTS" => "127.0.0.1",
+        "RPORT" => "8081",
+        "PAYLOAD" => "php/meterpreter/reverse_tcp"
+      )
+
+      expect(result["uuid"]).to eq("exploit-uuid")
+      expect(request).to have_been_requested.once
+    end
+  end
+
+  describe "#compatible_payloads" do
+    it "returns the payload names supported by the selected exploit" do
+      stub_request(:post, base_url).to_return(
+        status: 200,
+        body: { jsonrpc: "2.0", id: "request-id", result: { payloads: [ "php/meterpreter/reverse_tcp" ] } }.to_json
+      )
+
+      expect(client.compatible_payloads("exploit/unix/webapp/wp_breeze_gravatar_upload")).to eq([ "php/meterpreter/reverse_tcp" ])
+    end
+  end
+
   describe "configuration" do
     it "rejects plain HTTP outside loopback" do
       expect {
         described_class.new(base_url: "http://192.0.2.1:8083/api/v1/json-rpc", token: "secret-token")
       }.to raise_error(ArgumentError, /loopback/)
+    end
+
+    it "rejects URLs containing credentials" do
+      expect {
+        described_class.new(base_url: "http://operator:secret@127.0.0.1:8083/api/v1/json-rpc", token: "secret-token")
+      }.to raise_error(ArgumentError, /without credentials/)
     end
 
     it "requires a token" do

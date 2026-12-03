@@ -1,0 +1,44 @@
+<%= render "shared/model_errors", model: target %>
+<%= form_with model: target, url: target.persisted? ? lab_target_path(lab, target) : lab_targets_path(lab), class: "mt-6 space-y-5" do |form| %>
+  <div>
+    <%= form.label :name, class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.text_field :name, required: true, maxlength: 80, placeholder: "Breeze vulnerable", class: "input-field" %>
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <%= form.label :host, "Target IP", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :host, required: true, placeholder: "127.0.0.1", class: "input-field font-mono" %>
+    </div>
+    <div>
+      <%= form.label :port, class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.number_field :port, required: true, min: 1, max: 65535, placeholder: 8081, class: "input-field font-mono" %>
+    </div>
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <%= form.label :purpose, class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.select :purpose, LabTarget::PURPOSES.map { |purpose| [purpose.capitalize, purpose] }, {}, class: "input-field" %>
+    </div>
+    <div>
+      <%= form.label :expected_version, "Expected software version", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :expected_version, maxlength: 100, placeholder: "2.4.4", class: "input-field font-mono" %>
+    </div>
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <%= form.label :scheme, "Health protocol", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.select :scheme, LabTarget::SCHEMES.map(&:upcase), {}, class: "input-field" %>
+    </div>
+    <div>
+      <%= form.label :health_path, "HTTP health path", class: "mb-2 block text-sm font-medium text-slate-300" %>
+      <%= form.text_field :health_path, required: true, placeholder: "/", class: "input-field font-mono" %>
+    </div>
+  </div>
+  <div>
+    <%= form.label :target_scope_id, "Target scope for module verification", class: "mb-2 block text-sm font-medium text-slate-300" %>
+    <%= form.select :target_scope_id, options_from_collection_for_select(TargetScope.enabled.order(:name), :id, :name, target.target_scope_id), { include_blank: "Not linked — health only" }, class: "input-field" %>
+    <p class="mt-2 text-xs text-slate-500">Link a scope containing this exact IP and port to enable check/exploit forms.</p>
+  </div>
+  <p class="text-xs leading-5 text-slate-500">Only loopback, private, and link-local literal IPs are accepted. HTTP health treats any HTTP response as reachable; TCP health only opens and closes a connection.</p>
+  <%= form.submit target.persisted? ? "Save target" : "Add target", class: "btn-primary" %>
+<% end %>

@@ -1,0 +1,18 @@
+<% content_for :title, "Lab logs · Megasploit" %>
+<%= link_to "← Back to lab", @lab, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+<div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Compose diagnostics</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-white"><%= @lab.name %> logs</h1>
+    <p class="mt-2 text-sm text-slate-400">Last 100 lines from managed services. Output is untrusted and escaped.</p>
+  </div>
+  <%= link_to "Refresh logs", logs_lab_path(@lab), class: "btn-secondary" %>
+</div>
+<%= render "shared/rpc_error", title: "Lab diagnostics need attention", message: @error %>
+<section class="panel mt-6 overflow-hidden">
+  <% if @output.present? %>
+    <pre class="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words p-5 text-xs leading-6 text-slate-300"><%= @output %></pre>
+  <% else %>
+    <p class="px-6 py-12 text-center text-sm text-slate-500">No Compose log output.</p>
+  <% end %>
+</section>

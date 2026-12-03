@@ -10,9 +10,13 @@ RSpec.describe "Authentication" do
     )
   end
 
-  it "redirects an anonymous user to sign in" do
+  it "shows the public landing but protects the workbench" do
     get root_path
 
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Проверка за минуты")
+
+    get dashboard_path
     expect(response).to redirect_to(new_session_path)
   end
 
@@ -22,14 +26,19 @@ RSpec.describe "Authentication" do
       password: "Local-Only-2026!"
     }
 
-    expect(response).to redirect_to(root_path)
+    expect(response).to redirect_to(dashboard_path)
     get root_path
+    expect(response).to redirect_to(dashboard_path)
+
+    get dashboard_path
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Clarity before action.")
 
     delete session_path
     expect(response).to have_http_status(:see_other)
     get root_path
+    expect(response).to have_http_status(:ok)
+    get dashboard_path
     expect(response).to redirect_to(new_session_path)
   end
 
@@ -41,6 +50,8 @@ RSpec.describe "Authentication" do
 
     expect(response).to redirect_to(new_session_path)
     get root_path
+    expect(response).to have_http_status(:ok)
+    get dashboard_path
     expect(response).to redirect_to(new_session_path)
   end
 end

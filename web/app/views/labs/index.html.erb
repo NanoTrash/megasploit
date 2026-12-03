@@ -1,0 +1,45 @@
+<% content_for :title, "Labs · Megasploit" %>
+
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Reproducible verification</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Module laboratories</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Save a vulnerable/patched environment once, then start it whenever the module needs another verification run.</p>
+  </div>
+  <%= link_to "Register lab", new_lab_path, class: "btn-primary" %>
+</div>
+
+<% if @labs.any? %>
+  <div class="mt-6 grid gap-5 xl:grid-cols-2">
+    <% @labs.each do |lab| %>
+      <section class="panel flex flex-col p-5 sm:p-6">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-white"><%= link_to lab.name, lab, class: "hover:text-cyan-300" %></h2>
+            <p class="mt-1 font-mono text-xs text-cyan-300"><%= lab.project_name %></p>
+          </div>
+          <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= lab_operation_classes(lab.operation_state) %>"><%= lab.operation_state %></span>
+        </div>
+        <p class="mt-4 text-sm leading-6 text-slate-400"><%= lab.description.presence || "No lab notes yet." %></p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <% lab.lab_targets.each do |target| %>
+            <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300"><%= target.purpose %> · <%= target.endpoint %> · <%= target.expected_version.presence || "version not set" %></span>
+          <% end %>
+          <% if lab.lab_targets.empty? %>
+            <span class="text-xs text-amber-200">No verification targets configured</span>
+          <% end %>
+        </div>
+        <div class="mt-auto flex items-center justify-between gap-4 pt-5">
+          <code class="min-w-0 truncate text-xs text-slate-500"><%= lab.working_directory %></code>
+          <%= link_to "Open lab", lab, class: "shrink-0 text-sm font-semibold text-cyan-300 hover:text-cyan-200" %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+<% else %>
+  <section class="panel mt-6 px-6 py-16 text-center">
+    <h2 class="text-lg font-semibold text-slate-200">No saved laboratories</h2>
+    <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">Register an existing Compose lab now. Packaging/import archives and shared templates are the next extension of this workflow.</p>
+    <%= link_to "Register the first lab", new_lab_path, class: "btn-primary mt-5" %>
+  </section>
+<% end %>

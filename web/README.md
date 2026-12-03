@@ -1,6 +1,6 @@
 # Megasploit Web
 
-A controlled Metasploit control plane built with Ruby on Rails, Hotwire, and Tailwind CSS. The current MVP provides authenticated access to a live dashboard, a searchable module catalog with detailed metadata/options, and explicitly authorized `module.check` runs. Exploit execution and interactive sessions are not exposed.
+A developer workbench for building and verifying Metasploit modules with Ruby on Rails, Hotwire, and Tailwind CSS. It combines a searchable module catalog, lab-only checks/exploits, and saved vulnerable/patched Compose laboratories so an analyst can move from a new public vulnerability to reproducible evidence and an upstream PR. Interactive browser terminals are not implemented.
 
 ## Stack
 
@@ -13,17 +13,23 @@ A controlled Metasploit control plane built with Ruby on Rails, Hotwire, and Tai
 
 ## Current functionality
 
+- Public developer-focused landing at `/` with a sign-in CTA; authenticated users go directly to `/dashboard`.
 - Rails-generated signed session authentication and login rate limiting.
 - Admin/operator/viewer roles. Only admins create target scopes; only operators/admins create runs; viewers have read access.
 - Live Metasploit version, workspace/job/session counts, and recent module preview.
 - Module search and a detailed view with description, rank, targets, operational notes, references, and basic/advanced options.
 - Target scopes limited to literal IP/CIDR ranges and explicit ports. DNS hostnames are rejected.
 - Explicit operator confirmation, server-side scope revalidation, and module metadata validation before every check.
-- Background `module.check` with a unique idempotency key, RPC UUID/job ID, bounded result polling, durable results before `module.ack`, and completed/failed/unknown states. Exploit execution is not available.
+- Background `module.check` and lab-only `module.execute` with canonical fullnames, compatible payload validation, a unique idempotency key, bounded result polling, and durable results before `module.ack`.
+- Exploit targets, RHOSTS/RPORT, callbacks, and module options are restricted to saved lab targets and a fixed non-credential allowlist. Session-based exploits require a new session; session metadata is saved and the session is closed.
 - Audit events for scope creation, run creation, dispatch, completion, failure, and unknown outcomes.
-- Fixed allowlist of read-only and check RPC methods. Browser parameters are never used as arbitrary RPC method names or arbitrary module options.
+- Fixed allowlist of read-only, check, exploit, and session-stop RPC methods. Browser parameters are never used as arbitrary RPC method names, credential options, or arbitrary module options.
 - Connection/read timeouts, loopback-only plain HTTP by default, TLS verification for HTTPS, optional custom CA file, and offline/empty states.
-- RPC tokens come from environment variables and are not stored in the application database.
+- Admin-only settings for one Metasploit instance. RPC tokens are encrypted with Active Record encryption, never rendered after save, and preserved when the edit field is left blank.
+- Instance creation, updates, and token rotation produce audit events without token values. Saved settings take precedence over the `MSF_RPC_*` environment fallback.
+- Saved Docker Compose labs with isolated project names, background start/stop/restart, bounded output, live service status, and the last 100 log lines. Confirmed Reset & clean replaces containers/named volumes and recreates the lab.
+- Configured helper services can be stopped automatically before exploit listeners start, avoiding callback port conflicts.
+- Named vulnerable/patched/other targets with expected versions and HTTP/TCP health checks. Lab targets accept only loopback, private, or link-local literal IPs.
 
 ## Setup
 
@@ -51,8 +57,19 @@ Prepare the database and create an administrator. Use a unique password in your 
 ```bash
 export DATABASE_PASSWORD=megasploit
 bin/rails db:prepare
+mkdir -p storage/labs
 ADMIN_EMAIL=admin@example.test ADMIN_PASSWORD='replace-with-a-strong-password' bin/rails db:seed
 ```
+
+### Encryption keys
+
+Development and test use explicitly local-only defaults so the lab starts without extra secrets. Production boot fails closed unless all three Active Record encryption values are supplied through environment variables or Rails credentials:
+
+- `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`
+- `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`
+- `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`
+
+Generate unique values with `bin/rails db:encryption:init` and store them in the deployment secret manager. Keep them outside PostgreSQL and Git, and include them in the backup/restore procedure. Existing encrypted RPC tokens cannot be recovered if these values are lost.
 
 ## Metasploit JSON-RPC
 
@@ -99,8 +116,28 @@ Open http://127.0.0.1:3000/session/new and sign in with the administrator create
 | `MSF_RPC_TOKEN` | JSON-RPC bearer token | Required for RPC views |
 | `MSF_RPC_CA_FILE` | Optional CA certificate for HTTPS verification | Empty |
 | `ALLOW_INSECURE_RPC` | Allows non-loopback plain HTTP only when set to `1` | Disabled; avoid outside an isolated lab |
+| `MEGASPLOIT_LABS_ROOT` | Allowed root for registered Compose lab directories | `web/storage/labs` |
+| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | Primary key for encrypted instance tokens | Local-only default outside production; required in production |
+| `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | Rails encryption deterministic key | Local-only default outside production; required in production |
+| `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Salt for Rails key derivation | Local-only default outside production; required in production |
 
-Plain HTTP is accepted only for loopback unless `ALLOW_INSECURE_RPC=1` is explicitly set. HTTPS uses certificate verification and supports a custom CA file.
+Administrators can instead open **Settings** and save the endpoint, token, and optional CA file. Saved settings take precedence over `MSF_RPC_*`; environment variables remain a fallback for existing installations. Plain HTTP is accepted only for loopback unless `ALLOW_INSECURE_RPC=1` is explicitly set. HTTPS always uses certificate verification and supports a custom CA file.
+
+## Compose laboratories
+
+Install Docker Compose v2 with the `docker-compose` executable and ensure the current user can manage the selected lab. Open **Labs → Register lab** and provide:
+
+- a stable Compose project name;
+- an existing absolute directory inside `MEGASPLOIT_LABS_ROOT`;
+- one or more relative Compose files in override order;
+- optional managed service names; leave blank to operate on all services;
+- vulnerable/patched targets with literal local/private IP, port, expected version, and HTTP/TCP health settings.
+
+Start, stop, and restart run in background jobs with a unique operation token. Refresh the lab page to see the resulting state and bounded Compose output. **Stop always stops the whole Compose project.** Removing a saved lab deletes only its Megasploit record, never its files, containers, images, or volumes.
+
+Use **Test module** on a linked target to preserve it through module search and prefill check/exploit forms. Helper services listed in `exploit_stop_services_text` are stopped before exploit dispatch. **Reset & clean** requires typing `RESET`, then runs `down --volumes --remove-orphans` followed by `up -d`; this intentionally deletes lab data, comments, uploads, and other persistent artefacts before recreating the environment.
+
+The current implementation registers a lab in place; it does not copy or package the directory. Archive import/export and shared templates are the next storage steps.
 
 ## Verification
 
@@ -114,41 +151,45 @@ bin/importmap audit
 bin/ci
 ```
 
-The GitHub Actions workflow runs from `web/` and starts its own PostgreSQL service. Tests cover the JSON-RPC contract, error paths, authentication, dashboard data, module search, and module metadata/options.
+The GitHub Actions workflow runs from `web/` and starts its own PostgreSQL service. Tests cover the JSON-RPC contract, encrypted instance settings, lab path containment and target restrictions, Compose background operation state, target health, authentication, dashboard data, module search, controlled checks, and module metadata/options.
 
-For the controlled-check MVP, also verify against a real Metasploit JSON-RPC instance:
+For lab-backed module verification, also verify against a real Metasploit JSON-RPC instance:
 
-1. Open `/` anonymously and confirm the redirect to `/session/new`.
-2. Sign in and confirm live version and workspace data on the dashboard.
-3. Search for `breeze` in `/modules` and open the module detail page.
-4. As an administrator, create a `127.0.0.0/24` scope with ports `8081,8082`.
-5. Select **Run check**, confirm the authorized target, and verify a completed result with code `appears` for port 8081 and `safe` for port 8082.
-6. Try an out-of-scope address or port and confirm server-side rejection without a new run.
-7. Confirm the RPC token is absent from rendered HTML and the run contains an audit trail.
-8. Stop Metasploit and confirm the UI shows a connection error instead of a backtrace.
+1. Open `/` anonymously and confirm the developer landing page loads. Follow **Open Megasploit** and confirm the sign-in form at `/session/new`.
+2. Sign in as an administrator, open **Settings**, and save the JSON-RPC URL and token. Reopen **Edit settings** and confirm that the token field is empty and the existing token survives a blank-token update.
+3. Open the dashboard and confirm live version and workspace data. Sign in as a viewer or operator and confirm that direct access to `/settings/instance` is denied.
+4. Search for `breeze` in `/modules` and open the module detail page.
+5. As an administrator, create a `127.0.0.0/24` scope with ports `8081,8082`.
+6. Select **Run check**, confirm the authorized target, and verify a completed result with code `appears` for port 8081 and `safe` for port 8082.
+7. Try an out-of-scope address or port and confirm server-side rejection without a new run.
+8. Confirm the RPC token is absent from rendered HTML and audit metadata, and the run contains an audit trail.
+9. Stop Metasploit and confirm the UI shows a connection error instead of a backtrace.
+10. In **Labs**, register the Breeze Compose directory with `docker-compose.yml docker-compose.module.yml`, add vulnerable `127.0.0.1:8081` and patched `127.0.0.1:8082` targets, then run Start → Stop → Start → Restart. Confirm successful background operations, live services, logs, unreachable targets after Stop, and HTTP 200 after Start/Restart.
 
 ## Structure
 
 ```text
 app/
-├── controllers/       # Authentication, dashboard, modules, runs, and scopes
-├── jobs/              # Bounded module.check dispatch and result persistence
-├── models/            # Users, sessions, target scopes, module runs, audit events
+├── controllers/       # Authentication, labs, targets, modules, runs, scopes, and settings
+├── jobs/              # Bounded module.check and Compose operation persistence
+├── models/            # Users, encrypted instance, labs, targets, scopes, and runs
 ├── services/msf_rpc/  # JSON-RPC client, configuration, overview, module entries
+├── services/labs/     # Compose process isolation, path policy, and target health
 └── views/             # Responsive Hotwire/Tailwind interface
 spec/
-├── jobs/              # Dispatch, completion, failure, and unknown outcomes
-├── models/            # Scope and run authorization invariants
-├── requests/          # Authentication, dashboard, modules, runs, and scopes
-└── services/msf_rpc/  # RPC contract and failures
+├── jobs/              # Module checks and successful/failed/stale lab operations
+├── models/            # Lab paths, target restrictions, scopes, and run invariants
+├── requests/          # Authentication, labs, dashboard, modules, runs, and scopes
+└── services/          # RPC contract/failures and HTTP/TCP target health
 ```
 
 ## Current limitations
 
-- No exploit execution, arbitrary RPC options, runbooks, scheduler, interactive sessions, or multi-tenancy.
+- Exploit execution currently targets session-based modules using the fixed option allowlist. Arbitrary RPC options, non-session payload workflows, runbooks, scheduler, and interactive browser terminals are not implemented.
 - Checks are limited to RHOSTS/RPORT and modules whose metadata supports `check`. Other required module options are not yet supported.
 - Target scopes have no edit/disable UI and are visible to all operators. Per-scope membership is a later milestone.
-- Timeout/unknown runs are recorded but not automatically reconciled. Do not retry a check blindly after an uncertain RPC result.
-- RPC secrets must be supplied through the environment; a production secret manager/encrypted persistence is a later milestone.
-- Dashboard data is fetched synchronously, and run results currently require a page refresh. Turbo Streams and reconciliation are later improvements.
+- Timeout/unknown runs are recorded but not automatically reconciled. Do not retry a check or exploit blindly after an uncertain RPC result.
+- RPC tokens can be encrypted in PostgreSQL or supplied through the environment. External secret-manager integration and encryption-key rotation/recovery runbooks are later milestones.
+- Labs currently reference an existing directory in place. Archive import/export, shared templates, and one-click module+target verification are not implemented yet.
+- Dashboard data is fetched synchronously, and run/lab operations currently require a page refresh. Turbo Streams and reconciliation are later improvements.
 - Production deployment, retention, backup/restore, and accessibility hardening are not complete.

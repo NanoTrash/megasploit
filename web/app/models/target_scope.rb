@@ -3,6 +3,7 @@ require "ipaddr"
 class TargetScope < ApplicationRecord
   belongs_to :creator, class_name: "User"
   has_many :module_runs, dependent: :restrict_with_error
+  has_many :lab_targets, dependent: :restrict_with_error
 
   scope :enabled, -> { where(enabled: true) }
 

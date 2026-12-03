@@ -1,7 +1,7 @@
 class DashboardController < ApplicationController
   def show
     unless MsfRpc::Configuration.configured?
-      @error = "Set MSF_RPC_TOKEN to connect the read-only Metasploit instance."
+      @error = "Configure the Metasploit instance in Settings or provide MSF_RPC_TOKEN through the environment."
       return
     end
 

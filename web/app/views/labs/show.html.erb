@@ -1,0 +1,122 @@
+<% content_for :title, "#{@lab.name} · Megasploit" %>
+
+<%= link_to "← Back to labs", labs_path, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+
+<div class="mt-5 flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+  <div class="min-w-0">
+    <p class="eyebrow">Saved Compose laboratory</p>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+      <h1 class="text-3xl font-black tracking-tight text-white"><%= @lab.name %></h1>
+      <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <%= lab_operation_classes(@lab.operation_state) %>"><%= @lab.operation_state %></span>
+    </div>
+    <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-400"><%= @lab.description.presence || "No lab notes yet." %></p>
+    <code class="mt-2 block break-all text-xs text-slate-500"><%= @lab.working_directory %></code>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <%= button_to "Start", start_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-primary" %>
+    <%= button_to "Stop", stop_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-secondary" %>
+    <%= button_to "Restart", restart_lab_path(@lab), disabled: @lab.operation_in_progress?, class: "btn-secondary" %>
+  </div>
+</div>
+
+<div class="mt-5 flex flex-wrap gap-4 text-sm">
+  <%= link_to "Compose logs", logs_lab_path(@lab), class: "font-medium text-cyan-300 hover:text-cyan-200" %>
+  <%= link_to "Edit definition", edit_lab_path(@lab), class: "font-medium text-cyan-300 hover:text-cyan-200" %>
+  <%= button_to "Remove saved lab", @lab, method: :delete, form_class: "inline", data: { turbo_confirm: "Remove only this saved record? Lab files, containers, and volumes will remain on the host." }, class: "font-medium text-rose-300 hover:text-rose-200" %>
+</div>
+
+<section class="panel mt-6 border-amber-400/20 p-5">
+  <h2 class="text-lg font-bold text-amber-100">Reset & clean artifacts</h2>
+  <p class="mt-2 max-w-3xl text-sm leading-6 text-amber-100/70">Removes this Compose project's containers and named volumes, then recreates the lab from its saved definition. This clears exploit uploads, comments, database changes, and other persistent artefacts. It does not delete images or source files.</p>
+  <%= form_with url: reset_lab_path(@lab), method: :post, class: "mt-4 flex flex-col gap-3 sm:flex-row" do %>
+    <%= text_field_tag :reset_confirmation, "", required: true, placeholder: "Type RESET", autocomplete: "off", class: "input-field sm:max-w-xs" %>
+    <%= submit_tag "Reset & clean lab", disabled: @lab.operation_in_progress?, class: "btn-secondary text-amber-100" %>
+  <% end %>
+</section>
+
+<%= render "shared/rpc_error", title: "Lab status needs attention", message: @error %>
+
+<% if @lab.operation.present? %>
+  <section class="panel mt-6 p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-bold text-white">Last operation: <%= @lab.operation %></h2>
+      <span class="text-xs text-slate-500"><%= @lab.operation_finished_at || @lab.operation_started_at ? l((@lab.operation_finished_at || @lab.operation_started_at), format: :long) : "Not run yet" %></span>
+    </div>
+    <% if @lab.operation_in_progress? %>
+      <p class="mt-3 text-sm text-sky-200">Running in the background. Refresh this page for the new state.</p>
+    <% end %>
+    <% if @lab.operation_output.present? %>
+      <pre class="mt-4 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950/70 p-4 text-xs leading-6 text-slate-300"><%= @lab.operation_output %></pre>
+    <% end %>
+  </section>
+<% end %>
+
+<section class="panel mt-6 overflow-hidden">
+  <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div>
+      <h2 class="text-lg font-bold text-white">Compose services</h2>
+      <p class="mt-1 text-xs text-slate-500">Live state from the saved project, not a stale database snapshot.</p>
+    </div>
+    <%= link_to "Refresh", @lab, class: "text-sm font-medium text-cyan-300 hover:text-cyan-200" %>
+  </div>
+  <% if @containers.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[720px] text-left">
+        <thead><tr class="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500"><th class="px-5 py-3 font-medium">Service</th><th class="px-5 py-3 font-medium">State</th><th class="px-5 py-3 font-medium">Health</th><th class="px-5 py-3 font-medium">Container</th></tr></thead>
+        <tbody class="divide-y divide-white/5">
+          <% @containers.each do |container| %>
+            <tr>
+              <td class="px-5 py-4 font-medium text-white"><%= container.service %></td>
+              <td class="px-5 py-4 text-sm text-slate-300"><%= container.state %></td>
+              <td class="px-5 py-4 text-sm text-slate-300"><%= container.health %></td>
+              <td class="px-5 py-4"><code class="break-all text-xs text-slate-500"><%= container.name %></code></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="px-6 py-10 text-center text-sm text-slate-500">No containers reported. Start the lab or inspect Compose diagnostics.</p>
+  <% end %>
+</section>
+
+<section class="panel mt-6 overflow-hidden">
+  <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div>
+      <h2 class="text-lg font-bold text-white">Verification targets</h2>
+      <p class="mt-1 text-xs text-slate-500">Saved endpoints for vulnerable, patched, and supporting checks.</p>
+    </div>
+    <%= link_to "Add target", new_lab_target_path(@lab), class: "btn-secondary" %>
+  </div>
+  <% if @lab.lab_targets.any? %>
+    <div class="divide-y divide-white/5">
+      <% @lab.lab_targets.each do |target| %>
+        <% health = @target_health[target] %>
+        <div class="flex flex-col gap-4 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-semibold text-white"><%= target.name %></h3>
+              <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300"><%= target.purpose %></span>
+              <% if target.expected_version.present? %><code class="text-xs text-cyan-300"><%= target.expected_version %></code><% end %>
+            </div>
+            <p class="mt-2 break-all font-mono text-sm text-slate-400"><%= target.endpoint %><%= target.health_path if target.scheme != "tcp" %></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-sm <%= health.state == "reachable" ? "text-emerald-300" : "text-amber-300" %>"><%= health.state %> · <%= health.detail %></span>
+            <% if target.target_scope %>
+              <%= link_to "Test module", modules_path(lab_target_id: target.id), class: "text-sm font-semibold text-cyan-300 hover:text-cyan-200" %>
+            <% end %>
+            <%= link_to "Edit", edit_lab_target_path(@lab, target), class: "text-sm font-medium text-cyan-300" %>
+            <%= button_to "Remove", lab_target_path(@lab, target), method: :delete, form_class: "inline", class: "text-sm font-medium text-rose-300" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="px-6 py-12 text-center">
+      <h3 class="font-semibold text-slate-200">No verification targets</h3>
+      <p class="mt-2 text-sm text-slate-500">Add at least one vulnerable target and its patched control.</p>
+      <%= link_to "Add the first target", new_lab_target_path(@lab), class: "btn-primary mt-5" %>
+    </div>
+  <% end %>
+</section>

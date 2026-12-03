@@ -1,0 +1,62 @@
+<% content_for :title, "Metasploit instance · Megasploit" %>
+
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Settings</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Metasploit instance</h1>
+    <p class="mt-2 text-sm text-slate-400">One explicitly managed JSON-RPC connection for this control plane.</p>
+  </div>
+  <% if @instance %>
+    <%= link_to "Edit settings", edit_msf_instance_path, class: "btn-primary" %>
+  <% else %>
+    <%= link_to "Configure instance", new_msf_instance_path, class: "btn-primary" %>
+  <% end %>
+</div>
+
+<section class="panel mt-6 overflow-hidden">
+  <% if @instance %>
+    <div class="border-b border-white/10 px-5 py-4 sm:px-6">
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 class="text-lg font-bold text-white"><%= @instance.name %></h2>
+        <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">Saved configuration</span>
+      </div>
+    </div>
+    <dl class="divide-y divide-white/5">
+      <div class="grid gap-2 px-5 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:px-6">
+        <dt class="text-sm font-medium text-slate-400">JSON-RPC URL</dt>
+        <dd class="min-w-0 break-all font-mono text-sm text-slate-200"><%= @instance.base_url %></dd>
+      </div>
+      <div class="grid gap-2 px-5 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:px-6">
+        <dt class="text-sm font-medium text-slate-400">Transport</dt>
+        <dd class="text-sm text-slate-200"><%= URI.parse(@instance.base_url).scheme == "https" ? "HTTPS with certificate verification" : "Plain HTTP restricted by the loopback/lab policy" %></dd>
+      </div>
+      <div class="grid gap-2 px-5 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:px-6">
+        <dt class="text-sm font-medium text-slate-400">Bearer token</dt>
+        <dd class="text-sm text-slate-200">Configured · encrypted · write-only</dd>
+      </div>
+      <div class="grid gap-2 px-5 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:px-6">
+        <dt class="text-sm font-medium text-slate-400">CA trust</dt>
+        <dd class="min-w-0 break-all font-mono text-sm text-slate-200"><%= @instance.ca_file.presence || "System trust store" %></dd>
+      </div>
+      <div class="grid gap-2 px-5 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:px-6">
+        <dt class="text-sm font-medium text-slate-400">Last updated</dt>
+        <dd class="text-sm text-slate-200"><%= l(@instance.updated_at, format: :long) %> UTC</dd>
+      </div>
+    </dl>
+  <% elsif @environment_configured %>
+    <div class="p-6 sm:p-8">
+      <span class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2.5 py-1 text-xs font-semibold text-cyan-300">Environment configuration</span>
+      <h2 class="mt-4 text-lg font-semibold text-white">RPC is supplied by the process environment</h2>
+      <p class="mt-2 break-all font-mono text-sm text-slate-400"><%= @environment_base_url %></p>
+      <p class="mt-4 max-w-2xl text-sm leading-6 text-slate-400">The token remains external and is not displayed. Saving an instance here takes precedence over the environment fallback and encrypts its token in PostgreSQL.</p>
+    </div>
+  <% else %>
+    <div class="px-6 py-14 text-center">
+      <h2 class="text-lg font-semibold text-slate-200">No instance configured</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Add a private Metasploit JSON-RPC endpoint or provide MSF_RPC_TOKEN through the process environment.</p>
+      <%= link_to "Configure the instance", new_msf_instance_path, class: "btn-primary mt-5" %>
+    </div>
+  <% end %>
+</section>
+
+<p class="mt-5 max-w-3xl text-xs leading-5 text-slate-500">Encryption keys are read from environment variables or Rails credentials, never from this record. Losing the keys makes saved tokens unusable. Database dumps still require protection because they contain ciphertext and configuration metadata.</p>

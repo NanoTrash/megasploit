@@ -1,0 +1,8 @@
+<% content_for :title, "Edit lab · Megasploit" %>
+<%= link_to "← Back to lab", @lab, class: "text-sm font-medium text-slate-400 hover:text-cyan-300" %>
+<section class="panel mt-5 p-6 sm:p-8">
+  <p class="eyebrow">Reproducible definition</p>
+  <h1 class="mt-2 text-3xl font-black tracking-tight text-white">Edit <%= @lab.name %></h1>
+  <p class="mt-2 text-sm text-slate-400">Review the running operation before changing project or service settings.</p>
+  <%= render "form", lab: @lab %>
+</section>

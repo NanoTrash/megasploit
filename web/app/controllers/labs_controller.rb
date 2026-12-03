@@ -1,0 +1,107 @@
+class LabsController < ApplicationController
+  before_action :set_lab, only: [ :show, :edit, :update, :destroy, :logs, :start, :stop, :restart, :reset ]
+
+  def index
+    @labs = Lab.includes(:lab_targets).order(:name)
+  end
+
+  def show
+    @target_health = @lab.lab_targets.index_with { |target| Labs::TargetHealth.call(target) }
+    @containers = Labs::Compose.new(@lab).containers
+  rescue Labs::Compose::Error, ArgumentError => e
+    @containers = []
+    @error = e.message
+  end
+
+  def new
+    @lab = Lab.new(compose_files_text: "docker-compose.yml")
+  end
+
+  def create
+    @lab = Lab.new(lab_params)
+
+    if @lab.save
+      redirect_to @lab, notice: "Lab saved. Add its vulnerable and patched targets before running module checks."
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def edit
+  end
+
+  def update
+    if @lab.update(lab_params)
+      redirect_to @lab, notice: "Lab definition updated."
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    @lab.destroy!
+    redirect_to labs_path, notice: "Lab removed from Megasploit. Its files and containers were not deleted."
+  end
+
+  def logs
+    result = Labs::Compose.new(@lab).logs
+    @output = result.output
+    @error = "Docker Compose could not read logs" unless result.success
+  rescue Labs::Compose::Error, ArgumentError => e
+    @output = ""
+    @error = e.message
+  end
+
+  def start
+    queue_operation("start")
+  end
+
+  def stop
+    queue_operation("stop")
+  end
+
+  def restart
+    queue_operation("restart")
+  end
+
+  def reset
+    return redirect_to @lab, alert: "Type RESET to confirm container and volume replacement." unless params[:reset_confirmation] == "RESET"
+
+    queue_operation("reset")
+  end
+
+  private
+
+  def set_lab
+    @lab = Lab.find(params[:id])
+  end
+
+  def lab_params
+    params.require(:lab).permit(:name, :description, :working_directory, :project_name, :compose_files_text, :services_text, :exploit_stop_services_text)
+  end
+
+  def queue_operation(operation)
+    token = nil
+    @lab.with_lock do
+      unless @lab.operation_in_progress?
+        token = SecureRandom.uuid
+        @lab.update!(
+          operation: operation,
+          operation_state: "running",
+          operation_token: token,
+          operation_output: nil,
+          operation_started_at: Time.current,
+          operation_finished_at: nil
+        )
+      end
+    end
+
+    unless token
+      redirect_to @lab, alert: "Another lab operation is already running."
+      return
+    end
+
+    LabOperationJob.perform_later(@lab.id, token, operation)
+    redirect_to @lab, notice: "Lab #{operation} queued."
+  end
+end
