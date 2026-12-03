@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   root "pages#home"
   get "dashboard", to: "dashboard#show", as: :dashboard
-  get "modules/:type/*fullname", to: "modules#show", as: :module, constraints: { type: /exploit|auxiliary|post/ }, format: false
+  get "modules/:type/*fullname", to: "modules#show", as: :module, constraints: { type: /exploit|auxiliary|post|payload|encoder|nop|evasion/ }, format: false
   resources :modules, only: [ :index ]
   resources :runs, only: [ :index, :show, :new, :create ]
   resources :labs do

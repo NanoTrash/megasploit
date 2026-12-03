@@ -1,0 +1,27 @@
+<div class="overflow-x-auto">
+  <table class="w-full min-w-[760px] text-left">
+    <thead>
+      <tr class="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
+        <th class="px-5 py-4 font-medium">Type</th>
+        <th class="px-5 py-4 font-medium">Module</th>
+        <th class="px-5 py-4 font-medium">Rank</th>
+        <th class="px-5 py-4 font-medium">Disclosed</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-white/5">
+      <% entries.each do |entry| %>
+        <tr class="transition hover:bg-white/[0.025]">
+          <td class="px-5 py-4">
+            <span class="inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold <%= module_type_classes(entry.type) %>"><%= entry.type %></span>
+          </td>
+          <td class="max-w-xl px-5 py-4">
+            <%= link_to entry.name, module_path(type: entry.type, fullname: entry.fullname, lab_target_id: lab_target&.id), class: "font-medium text-slate-100 transition hover:text-cyan-300" %>
+            <code class="mt-1 block truncate text-xs text-slate-500"><%= entry.fullname %></code>
+          </td>
+          <td class="px-5 py-4 text-sm capitalize text-slate-400"><%= entry.rank.presence || "—" %></td>
+          <td class="px-5 py-4 text-sm text-slate-400"><%= entry.disclosure_date.presence || "—" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

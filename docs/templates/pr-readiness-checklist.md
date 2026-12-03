@@ -33,6 +33,7 @@
 - [ ] Scenarios содержат реальный sanitized output и точные версии.
 - [ ] Специальные/опасные options и последствия объяснены.
 - [ ] Ограничения и untested cases указаны честно.
+- [ ] Создан `research/<CVE>-manual-verification.md` с воспроизводимыми ручными командами, expected output, negative controls, repeat/cleanup и незаполненным личным sign-off.
 
 ## Фактические проверки автора
 
@@ -46,6 +47,7 @@
 - [ ] Patched/negative target — `<версия + результат>`
 - [ ] Wrong service/unreachable/invalid input — `<результат>`
 - [ ] Repeat/cleanup — `<результат или not applicable + причина>`
+- [ ] Автор выполнил `research/<CVE>-manual-verification.md` вручную и отметил личный sign-off — `<дата + отличия от предыдущего evidence>`
 - [ ] Изменённые library/shared paths проверены на regressions — `<результат>`
 
 ## Содержимое PR

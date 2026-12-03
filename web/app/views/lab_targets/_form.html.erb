@@ -27,7 +27,7 @@
   <div class="grid gap-5 sm:grid-cols-2">
     <div>
       <%= form.label :scheme, "Health protocol", class: "mb-2 block text-sm font-medium text-slate-300" %>
-      <%= form.select :scheme, LabTarget::SCHEMES.map(&:upcase), {}, class: "input-field" %>
+      <%= form.select :scheme, LabTarget::SCHEMES.map { |scheme| [scheme.upcase, scheme] }, {}, class: "input-field" %>
     </div>
     <div>
       <%= form.label :health_path, "HTTP health path", class: "mb-2 block text-sm font-medium text-slate-300" %>

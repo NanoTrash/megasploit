@@ -62,6 +62,16 @@ RSpec.describe "Labs" do
     expect(response).to redirect_to(lab)
   end
 
+  it "uses model-compatible values for health protocol choices" do
+    lab = Lab.create!(lab_params[:lab])
+
+    get new_lab_target_path(lab)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('value="http"')
+    expect(response.body).not_to include('value="HTTP"')
+  end
+
   it "queues start as a background operation" do
     lab = Lab.create!(lab_params[:lab])
 

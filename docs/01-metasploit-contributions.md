@@ -158,6 +158,8 @@ MSF_DRY_RUN=1 bundle exec rake 'msf:generate[exploit,linux/http/example_vuln]'
 - `Options`: специфичные настройки и последствия опасных режимов;
 - `Scenarios`: реальный, sanitised console output, а не сгенерированный желаемый результат.
 
+Для **каждого собственного модуля** дополнительно обязателен `research/<CVE>-manual-verification.md`. Это отдельная пошаговая инструкция для повторной ручной проверки автором: окружение и независимая runtime-копия, lab setup, vulnerable/patched/negative controls, реальные session commands, repeat/cleanup, quality gates и незаполненный личный sign-off. Без этого файла и фактического человеческого sign-off модуль не считается готовым к публикации PR. Примеры: [Breeze](../research/CVE-2026-3844-manual-verification.md) и [FUXA](../research/CVE-2026-25893-manual-verification.md).
+
 ## 6. Git и PR workflow
 
 Перед каждым новым изменением:

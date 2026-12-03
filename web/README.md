@@ -14,6 +14,7 @@ A developer workbench for building and verifying Metasploit modules with Ruby on
 ## Current functionality
 
 - Public developer-focused landing at `/` with a sign-in CTA; authenticated users go directly to `/dashboard`.
+- Independent local module library pinned above the standard framework catalog. Modules are loaded from `MEGASPLOIT_MODULES_ROOT`, outside the Metasploit checkout, remain visible during RPC outages, and are deduplicated from framework search results.
 - Rails-generated signed session authentication and login rate limiting.
 - Admin/operator/viewer roles. Only admins create target scopes; only operators/admins create runs; viewers have read access.
 - Live Metasploit version, workspace/job/session counts, and recent module preview.
@@ -57,7 +58,7 @@ Prepare the database and create an administrator. Use a unique password in your 
 ```bash
 export DATABASE_PASSWORD=megasploit
 bin/rails db:prepare
-mkdir -p storage/labs
+mkdir -p storage/labs storage/modules
 ADMIN_EMAIL=admin@example.test ADMIN_PASSWORD='replace-with-a-strong-password' bin/rails db:seed
 ```
 
@@ -117,11 +118,27 @@ Open http://127.0.0.1:3000/session/new and sign in with the administrator create
 | `MSF_RPC_CA_FILE` | Optional CA certificate for HTTPS verification | Empty |
 | `ALLOW_INSECURE_RPC` | Allows non-loopback plain HTTP only when set to `1` | Disabled; avoid outside an isolated lab |
 | `MEGASPLOIT_LABS_ROOT` | Allowed root for registered Compose lab directories | `web/storage/labs` |
+| `MEGASPLOIT_MODULES_ROOT` | Independent local module library shown above the framework catalog | `web/storage/modules` |
 | `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | Primary key for encrypted instance tokens | Local-only default outside production; required in production |
 | `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | Rails encryption deterministic key | Local-only default outside production; required in production |
 | `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Salt for Rails key derivation | Local-only default outside production; required in production |
 
 Administrators can instead open **Settings** and save the endpoint, token, and optional CA file. Saved settings take precedence over `MSF_RPC_*`; environment variables remain a fallback for existing installations. Plain HTTP is accepted only for loopback unless `ALLOW_INSECURE_RPC=1` is explicitly set. HTTPS always uses certificate verification and supports a custom CA file.
+
+## Independent local module library
+
+Set `MEGASPLOIT_MODULES_ROOT` to a persistent directory outside the Metasploit git checkout. Use Metasploit's standard user-module layout:
+
+```text
+modules/
+├── exploits/linux/http/my_module.rb
+├── auxiliary/scanner/http/my_scanner.rb
+└── post/linux/gather/my_post_module.rb
+```
+
+Configure Metasploit to load that same directory as a user module path. With `MSF_CFGROOT_CONFIG=/persistent/msf-config`, the conventional shared location is `/persistent/msf-config/modules`; set `MEGASPLOIT_MODULES_ROOT` to that path when starting Rails. Switching, rebasing, or updating the framework checkout does not remove these files.
+
+`/modules` pins this library under **Your modules**, enriches names/ranks/dates from RPC when available, and removes duplicates from the standard framework results below. Local entries remain listed with filesystem-derived names if RPC is unavailable. Module source editing, synchronization back to a PR branch, and archive packaging are separate Module Workspace milestones; the runtime library is not an automatic two-way git sync.
 
 ## Compose laboratories
 
@@ -174,6 +191,7 @@ app/
 ├── jobs/              # Bounded module.check and Compose operation persistence
 ├── models/            # Users, encrypted instance, labs, targets, scopes, and runs
 ├── services/msf_rpc/  # JSON-RPC client, configuration, overview, module entries
+├── services/developer_modules/ # Independent local module library catalog
 ├── services/labs/     # Compose process isolation, path policy, and target health
 └── views/             # Responsive Hotwire/Tailwind interface
 spec/

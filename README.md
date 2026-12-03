@@ -7,7 +7,17 @@ Megasploit — рабочее название проекта с двумя са
 
 Проект создаётся для пользы сообщества ИБ, развития инженерной экспертизы и формирования проверяемого портфолио. Публикация PR не гарантирует merge: решение принимают maintainers Rapid7.
 
-> Статус: модуль [CVE-2026-3844](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, но PR в Rapid7 ещё не открыт. UI на Rails реализован в [`web/`](web/README.md): сохранённые Compose-лаборатории, start/stop/restart, Reset & clean с заменой volumes, vulnerable/patched targets и lab-only check/exploit с session evidence. Breeze 2.4.4 успешно эксплуатируется из UI с последующим cleanup; patched 2.4.5 остаётся negative control. Следующий этап — archive export/import, Module Workspace и PR packaging. Никакие изменения не публикуются в GitHub без явного разрешения пользователя.
+## Текущий статус
+
+- **MVP: 2 проверенных модуля из 3.** Оба доступны вместе со стандартными модулями Metasploit; merge в Rapid7 ещё не выполнялся и не заявляется.
+- [CVE-2026-3844 / Breeze](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, PR в Rapid7 ещё не открыт.
+- [CVE-2026-25893 / FUXA](research/CVE-2026-25893.md) реализован и проверен на FUXA 1.2.9/1.2.10: active check подтверждает administrator JWT, vulnerable exploit даёт повторяемую command session, patched/insecure controls не создают session. Topic branch опубликована в `NanoTrash/metasploit-framework`, commit `51a097bc23`; [PR draft](research/CVE-2026-25893-pr.md) готов, но PR в Rapid7 не открыт до ручного sign-off и отдельной команды.
+- [Web UI](web/README.md) включает сохранённые Compose-лаборатории, start/stop/restart, logs/health, Reset & clean, vulnerable/patched targets и lab-only check/exploit с durable results и session evidence.
+- `/modules` содержит независимый раздел **Your modules** над стандартным framework catalog. Локальная библиотека хранится вне Metasploit checkout, поэтому branch switching/rebase/upstream update не удаляет собственные модули.
+- Для каждого собственного модуля обязателен `research/<CVE>-manual-verification.md` с воспроизводимыми командами, negative controls, cleanup и личным sign-off автора.
+- Проверены реальные Breeze/FUXA workflows, чистый upstream RPC с независимой библиотекой и стандартным `psexec`, UI runs, Reset & clean и dashboard с отдельной БД Metasploit. Web CI: **93 RSpec examples, 0 failures**, RuboCop/Brakeman/dependency audits чистые.
+
+Следующий development checkpoint: личная проверка обоих модулей, archive export/import для лабораторий и Module Workspace для sync между PR source и runtime-копией. Ничего не публикуется в upstream Rapid7 без явного разрешения пользователя.
 
 ## С чего начать
 
@@ -17,10 +27,14 @@ Megasploit — рабочее название проекта с двумя са
 4. [Дорожная карта и backlog](docs/03-roadmap-and-backlog.md) — этапы на 24 недели, первый sprint и Definition of Done.
 5. [Инженерные стандарты](docs/04-engineering-and-operations.md) — репозитории, тестирование, CI, эксплуатация и портфолио.
 6. [Риски и безопасная работа](docs/05-risks-and-safety.md) — правовые, исследовательские и эксплуатационные риски.
+7. [Changelog](CHANGELOG.md) — реализованная функциональность, исправления и фактические проверки текущего developer preview.
 
 Реализация Web UI: [`web/README.md`](web/README.md) — актуальные версии, настройка PostgreSQL и JSON-RPC, запуск, конфигурация и проверки.
 
-Ручная проверка первого модуля: [`research/CVE-2026-3844-manual-verification.md`](research/CVE-2026-3844-manual-verification.md) — пошаговые команды, ожидаемые результаты, negative controls и cleanup.
+Ручная проверка собственных модулей:
+
+- [Breeze / CVE-2026-3844](research/CVE-2026-3844-manual-verification.md) — PHP Meterpreter, FileDropper cleanup, patched control и Reset & clean.
+- [FUXA / CVE-2026-25893](research/CVE-2026-25893-manual-verification.md) — active JWT check, command session, patched/insecure controls, repeat и cleanup.
 
 Рабочие шаблоны:
 
@@ -47,10 +61,10 @@ Megasploit — рабочее название проекта с двумя са
 
 ## Ближайшие действия
 
-1. Настроить отдельный fork и developer environment Metasploit по `.ruby-version` upstream.
-2. Выбрать один небольшой первый PR для знакомства с review и трёх кандидатов на будущий модуль.
-3. Параллельно подготовить wireframes Web UI, threat model и read-only JSON-RPC spike.
-4. Начинать Rails MVP только после проверки RPC-интеграции на реальном Metasploit в лаборатории.
+1. Автор вручную повторяет обе `research/<CVE>-manual-verification.md` инструкции, проверяет sessions/negative controls/cleanup и лично утверждает `Scenarios`.
+2. После отдельной команды синхронизировать topic branches, повторить duplicate search и открыть PR в Rapid7; до этого fork publication не означает upstream review или merge.
+3. Развивать Module Workspace: scaffold, diff между PR source и runtime-копией, sync, quality gates и PR packaging.
+4. Добавить переносимые archive export/import для лабораторий, затем перейти к третьему модулю MVP.
 
 Полный список задач и критерии выхода: [дорожная карта](docs/03-roadmap-and-backlog.md).
 
