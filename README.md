@@ -9,15 +9,15 @@ Megasploit — рабочее название проекта с двумя са
 
 ## Текущий статус
 
-- **MVP: 2 проверенных модуля из 3.** Оба доступны вместе со стандартными модулями Metasploit; merge в Rapid7 ещё не выполнялся и не заявляется.
-- [CVE-2026-3844 / Breeze](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; [PR draft](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) готовы, PR в Rapid7 ещё не открыт.
-- [CVE-2026-25893 / FUXA](research/CVE-2026-25893.md) реализован и проверен на FUXA 1.2.9/1.2.10: active check подтверждает administrator JWT, vulnerable exploit даёт повторяемую command session, patched/insecure controls не создают session. Topic branch опубликована в `NanoTrash/metasploit-framework`, commit `51a097bc23`; [PR draft](research/CVE-2026-25893-pr.md) готов, но PR в Rapid7 не открыт до ручного sign-off и отдельной команды.
-- [Web UI](web/README.md) включает сохранённые Compose-лаборатории, start/stop/restart, logs/health, Reset & clean, vulnerable/patched targets и lab-only check/exploit с durable results и session evidence.
+- **MVP: 2 проверенных модуля из 3.** Оба доступны вместе со стандартными модулями Metasploit и уже отправлены в Rapid7; merge ещё не выполнялся и не заявляется.
+- [CVE-2026-3844 / Breeze](research/CVE-2026-3844.md) проверен и опубликован в `NanoTrash/metasploit-framework`; открыт [PR #22208 в Rapid7](https://github.com/rapid7/metasploit-framework/pull/22208). [PR notes](research/CVE-2026-3844-pr.md) и [pre-flight review](research/CVE-2026-3844-review.md) сохранены.
+- [CVE-2026-25893 / FUXA](research/CVE-2026-25893.md) реализован и проверен на FUXA 1.2.9/1.2.10: active check подтверждает administrator JWT, vulnerable exploit даёт повторяемую command session, patched/insecure controls не создают session. Topic branch опубликована в `NanoTrash/metasploit-framework`, commit `51a097bc23`; открыт [PR #22219 в Rapid7](https://github.com/rapid7/metasploit-framework/pull/22219).
+- [Web UI](web/README.md) включает сохранённые Compose-лаборатории, start/stop/restart, logs/health, Reset & clean, vulnerable/patched targets и lab-only check/exploit с durable results и session evidence. Quick verification presets генерируют готовые `msfconsole` команды с IP, портом, payload и callbacks, а Start/Restart/Reset освобождают listener-порты от helper services.
 - `/modules` содержит независимый раздел **Your modules** над стандартным framework catalog. Локальная библиотека хранится вне Metasploit checkout, поэтому branch switching/rebase/upstream update не удаляет собственные модули.
 - Для каждого собственного модуля обязателен короткий `research/<CVE>-manual-verification.md`: запуск лаборатории в один клик, готовые команды `msfconsole` на странице лаборатории, vulnerable/patched checks, Reset & clean и личный sign-off автора.
 - Проверены реальные Breeze/FUXA workflows, чистый upstream RPC с независимой библиотекой и стандартным `psexec`, UI runs, Reset & clean и dashboard с отдельной БД Metasploit. Web CI: **101 RSpec examples, 0 failures**, RuboCop/Brakeman/dependency audits чистые.
 
-Следующий development checkpoint: личная проверка обоих модулей, archive export/import для лабораторий и Module Workspace для sync между PR source и runtime-копией. Ничего не публикуется в upstream Rapid7 без явного разрешения пользователя.
+Следующий development checkpoint: сопровождение открытых PR и GitHub Actions, Module Workspace для sync между PR source и runtime-копией, затем archive export/import для лабораторий. Новые pushes и публикации в upstream выполняются только с разрешения пользователя; opened PR не означает acceptance или merge.
 
 ## С чего начать
 
@@ -61,10 +61,9 @@ Megasploit — рабочее название проекта с двумя са
 
 ## Ближайшие действия
 
-1. Автор вручную повторяет обе короткие `research/<CVE>-manual-verification.md` инструкции через UI, проверяет sessions/patched/cleanup и лично утверждает `Scenarios`; расширенные negative controls и quality gates остаются в PR checklist.
-2. После отдельной команды синхронизировать topic branches, повторить duplicate search и открыть PR в Rapid7; до этого fork publication не означает upstream review или merge.
-3. Развивать Module Workspace: scaffold, diff между PR source и runtime-копией, sync, quality gates и PR packaging.
-4. Добавить переносимые archive export/import для лабораторий, затем перейти к третьему модулю MVP.
+1. Сопровождать [PR #22208](https://github.com/rapid7/metasploit-framework/pull/22208) и [PR #22219](https://github.com/rapid7/metasploit-framework/pull/22219): проверить GitHub Actions, обработать CodeRabbit/reviewer feedback и при необходимости обновить evidence.
+2. Развивать Module Workspace: scaffold, diff между PR source и runtime-копией, sync, quality gates и PR packaging.
+3. Добавить переносимые archive export/import для лабораторий, затем перейти к третьему модулю MVP после triage текущих review.
 
 Полный список задач и критерии выхода: [дорожная карта](docs/03-roadmap-and-backlog.md).
 

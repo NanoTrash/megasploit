@@ -7,16 +7,17 @@
 - Rails 8.1.4.1 / Ruby 3.4.13, PostgreSQL 17, Hotwire, importmap и Tailwind CSS.
 - Rails authentication с signed sessions и login rate limiting; роли `viewer`, `operator`, `admin` присутствуют в модели пользователя.
 - Dashboard с версией Metasploit, workspace/job/session counts и module preview.
-- Каталог модулей с поиском и страница деталей: description, targets, notes, references, basic/advanced options.
+- Каталог модулей с поиском и страница деталей: description, targets, notes, references, basic/advanced options. Независимая библиотека **Your modules** хранится вне Metasploit checkout и остаётся доступной при framework update или RPC outage.
 - JSON-RPC adapter с фиксированным read-only allowlist, timeouts и TLS verification.
 - Admin UI для одного `MsfInstance`: endpoint и CA file, write-only Bearer token с Active Record encryption, audit и приоритет сохранённой записи над environment fallback.
 - RSpec, RuboCop, Brakeman, dependency audits и GitHub Actions с PostgreSQL service.
 - Реальная проверка с Metasploit JSON-RPC, CSRF login/logout и browser screenshots подтверждают работающий срез.
 - Controlled checks и lab-only exploits используют canonical module fullname, фиксированные callback/module options, idempotency key, RPC uuid, bounded result polling и durable results. Для session-based exploit успех требует фактической новой session; session metadata сохраняется и session закрывается. Произвольные RPC-опции и credentials в params не поддерживаются.
-- Labs: сохранённые Compose definitions, project isolation, background start/stop/restart с operation token, live services, последние 100 log lines и vulnerable/patched targets с HTTP/TCP health. Reset & clean после явного `RESET` выполняет `down --volumes --remove-orphans` и повторный `up`, удаляя exploit artefacts и изменения данных. Helper services, например Breeze `payload`, останавливаются перед exploit.
-- Реальные Breeze 2.4.4/2.4.5 проверки: Start/Stop/Start/Restart, exploit из UI с Meterpreter/www-data evidence, закрытие session, отсутствие PHP payload после FileDropper, patched exploit без session/files и Reset с удалением тестовых comments и восстановлением версий.
+- Labs: сохранённые Compose definitions, project isolation, background start/stop/restart с operation token, live services, последние 100 log lines и vulnerable/patched targets с HTTP/TCP health. Reset & clean после явного `RESET` выполняет `down --volumes --remove-orphans` и повторный `up`, удаляя exploit artefacts и изменения данных. Helper services, например Breeze `payload`, останавливаются после Start/Restart/Reset и повторно перед UI exploit, освобождая callback-порты.
+- Quick msfconsole verification presets сохраняются вместе с lab: module full name, check/exploit action и `NAME=value` options. UI подставляет RHOSTS/RPORT из target, добавляет `reload_all`, показывает четыре шага и копируемые блоки для vulnerable/patched. Для PHP Meterpreter документированы `getuid`/`sysinfo`, для command shell — обычные OS commands.
+- Реальные Breeze 2.4.4/2.4.5 и FUXA 1.2.9/1.2.10 проверки подтвердили Start/Reset, свободный callback listener, sessions/command execution, patched controls и cleanup. Открыты upstream PR [#22208](https://github.com/rapid7/metasploit-framework/pull/22208) и [#22219](https://github.com/rapid7/metasploit-framework/pull/22219); merge не заявляется.
 
-Это developer preview. Archive import/export, Module Workspace, произвольные module-specific required options и полная verification matrix остаются ближайшими этапами. Актуальные команды находятся в `web/README.md`.
+Это developer preview. Archive import/export, Module Workspace, произвольные module-specific required options для RPC run forms и автоматическая полная verification matrix остаются ближайшими этапами. Актуальные команды находятся в `web/README.md`.
 
 ## 1. Продуктовая идея
 
@@ -174,7 +175,7 @@ PostgreSQL          Background Jobs
 - Lab paths ограничены настроенным `MEGASPLOIT_LABS_ROOT`; цели ограничены loopback/private/link-local IP. Это базовая защита от случайного внешнего запуска, а не enterprise authorization system.
 - `check` и позднее `exploit` предназначены для сохранённых lab targets. Session commands и capture реальных Scenarios допустимы внутри этого developer workflow; нынешнее отсутствие exploit execution описывает реализацию, а не долгосрочный продуктовый запрет.
 - Существующие authentication, CSRF, encrypted token и output escaping сохраняются. Дальнейшие RBAC, multi-tenancy, secret manager, production compliance и scheduler откладываются до готовности developer workflow.
-- Следующий вертикальный срез после этого решения: Labs catalog → register existing Compose lab → background start/stop/restart → service/target health → выбор lab target для module verification.
+- Реализованный вертикальный срез: Labs catalog → register existing Compose lab → background start/stop/restart → service/target health → quick `msfconsole` preset с target IP/port и готовыми options → patched check → Reset & clean. Следующие slices: Module Workspace diff/sync и archive import/export.
 
 **Последствия:** история запусков нужна прежде всего как воспроизводимое evidence, а не как корпоративный audit. Надёжность jobs остаётся важной для удобства, но не должна вытеснять Labs, module authoring, verification и PR export из ближайших итераций.
 
