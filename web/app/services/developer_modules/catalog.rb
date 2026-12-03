@@ -10,7 +10,7 @@ module DeveloperModules
     FULLNAME_PATTERN = /\A[a-z0-9_]+\/[a-z0-9_\/]+\z/
 
     def initialize(root = nil)
-      @root = Pathname.new(root || ENV.fetch("MEGASPLOIT_MODULES_ROOT", Rails.root.join("storage/modules").to_s)).expand_path
+      @root = Pathname.new(root || ENV.fetch("MEGASPLOIT_MODULES_ROOT", Rails.root.parent.join("modules").to_s)).expand_path
     end
 
     def entries

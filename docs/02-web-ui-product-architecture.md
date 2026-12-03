@@ -7,7 +7,7 @@
 - Rails 8.1.4.1 / Ruby 3.4.13, PostgreSQL 17, Hotwire, importmap и Tailwind CSS.
 - Rails authentication с signed sessions и login rate limiting; роли `viewer`, `operator`, `admin` присутствуют в модели пользователя.
 - Dashboard с версией Metasploit, workspace/job/session counts и module preview.
-- Каталог модулей с поиском и страница деталей: description, targets, notes, references, basic/advanced options. Независимая библиотека **Your modules** хранится вне Metasploit checkout и остаётся доступной при framework update или RPC outage.
+- Каталог модулей с поиском и страница деталей: description, targets, notes, references, basic/advanced options. **Your modules** — canonical tracked библиотека в `modules/` внутри Megasploit Git; Rails и `msfconsole` читают её напрямую, она остаётся доступной при framework update или RPC outage.
 - JSON-RPC adapter с фиксированным read-only allowlist, timeouts и TLS verification.
 - Admin UI для одного `MsfInstance`: endpoint и CA file, write-only Bearer token с Active Record encryption, audit и приоритет сохранённой записи над environment fallback.
 - RSpec, RuboCop, Brakeman, dependency audits и GitHub Actions с PostgreSQL service.

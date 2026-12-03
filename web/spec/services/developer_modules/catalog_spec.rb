@@ -29,6 +29,14 @@ RSpec.describe DeveloperModules::Catalog do
     expect(entries.last.name).to eq("Fuxa heartbeat auth bypass rce")
   end
 
+  it "uses the tracked repository module library by default" do
+    previous = ENV.delete("MEGASPLOIT_MODULES_ROOT")
+
+    expect(described_class.new.instance_variable_get(:@root)).to eq(Rails.root.parent.join("modules").expand_path)
+  ensure
+    ENV["MEGASPLOIT_MODULES_ROOT"] = previous if previous
+  end
+
   it "returns no entries when the library does not exist" do
     expect(described_class.new(File.join(@root, "missing")).entries).to eq([])
   end

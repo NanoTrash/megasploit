@@ -22,6 +22,16 @@ RSpec.describe "Modules" do
     post session_path, params: { email_address: user.email_address, password: "Local-Only-2026!" }
     allow(MsfRpc::Configuration).to receive(:configured?).and_return(true)
     allow(MsfRpc::Configuration).to receive(:client).and_return(client)
+    @previous_modules_root = ENV["MEGASPLOIT_MODULES_ROOT"]
+    ENV["MEGASPLOIT_MODULES_ROOT"] = Rails.root.join("storage/modules").to_s
+  end
+
+  after do
+    if @previous_modules_root
+      ENV["MEGASPLOIT_MODULES_ROOT"] = @previous_modules_root
+    else
+      ENV.delete("MEGASPLOIT_MODULES_ROOT")
+    end
   end
 
   it "shows matching modules from the RPC catalog" do

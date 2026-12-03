@@ -4,10 +4,11 @@
 
 ## [Unreleased]
 
-Checkpoint разработки — 2026-12-03.
+Checkpoint разработки — 2026-12-04.
 
 ### Added
 
+- Tracked `modules/` и `documentation/modules/` как единый источник собственных исходников Breeze и FUXA. Rails по умолчанию читает top-level `modules/`, а `bin/setup` идемпотентно создаёт symlink в `MSF_CFGROOT_CONFIG`, не перезаписывая существующие directories. Runtime больше не зависит от untracked module copies; fork остаётся только для PR packaging.
 - Git-backed repository discovery: `labs/<name>/lab.yml` содержит Compose metadata, targets и verification presets. **Labs → Load definitions** добавляет/обновляет их идемпотентно, без запуска containers, удаления targets или потери scope links. Добавлены `lab.yml` для Breeze/FUXA и `lab.yml.example`; инструкции сокращены.
 - Source-controlled `labs/` для Breeze и FUXA: Compose/Dockerfiles, seed/settings, MU helpers, verification `.rc` и текстовые console evidence. Registered labs запускаются прямо из tracked directories; volumes, logs, vendor source archives и runtime-артефакты не включаются. Добавлены пояснения Prepare statuses и разницы Reset & clean / Reset & Stop.
 - **Prepare lab** с persisted `operation_steps`: Compose start, target health wait, listener-port bind checks и container-to-host callback probes через temporary TCP listeners. UI автообновляется во время operation и показывает **Ready for verification** только после всех проверок. Добавлен `compose_service` у LabTarget и **Reset & Stop**.
@@ -38,6 +39,8 @@ Checkpoint разработки — 2026-12-03.
 
 ### Verified
 
+- Tracked `modules/` и `documentation/modules/` побайтово совпадают с PR topic branches. Чистый `msfconsole` загрузил Breeze, FUXA и стандартный `psexec`; RPC `module.info` возвращает все троих. Dashboard `Connected`, Breeze/FUXA остаются Ready.
+- Повторная проверка после переноса: Breeze дал PHP Meterpreter/`www-data` с FileDropper cleanup, FUXA — command shell/`root` в `/usr/src/app/FUXA/server`; оба patched controls `not exploitable`. Load definitions сохранил scopes, Reset & Stop + повторный Prepare восстановили обе лаборатории в Ready.
 - Git-backed discovery: два последовательных **Load definitions** обновили Breeze/FUXA без дубликатов, все scope links сохранены; последующий Prepare для обеих labs снова дал 4/4 checks и Ready.
 - Prepare lab через authenticated UI на Breeze и FUXA: containers и targets healthy, listener ports доступны, reverse/HTTP callbacks из vulnerable containers успешны, temporary listeners закрыты. Negative test с занятым 4447 остановил pipeline до callback; после освобождения Ready восстановлен. Reset & Stop очистил volumes и остановил targets, повторный Prepare снова вернул Ready.
 - Breeze: vulnerable PHP Meterpreter/session evidence, `www-data`, FileDropper cleanup, patched negative control и Reset & clean.
@@ -45,7 +48,7 @@ Checkpoint разработки — 2026-12-03.
 - UI runs 14/15/16: FUXA `vulnerable`/`safe`/`safe`; run 17: exploit `completed`, session saved and closed.
 - Restart и Reset & clean через UI: `succeeded`; все три FUXA containers пересозданы, targets восстановлены с ожидаемыми `secureEnabled` значениями.
 - Независимый RPC из чистого upstream checkout загрузил Breeze, FUXA и стандартный `psexec` одновременно.
-- Web CI: **125 RSpec examples, 0 failures**, 96 Ruby files без RuboCop offenses, Brakeman 0 warnings, gem/importmap audits чистые.
+- Web CI: **126 RSpec examples, 0 failures**, 96 Ruby files без RuboCop offenses, Brakeman 0 warnings, gem/importmap audits чистые.
 - FUXA quality gates: Ruby syntax, RuboCop, `msftidy`, `msftidy_docs`, `git diff --check`.
 
 ### Upstream review

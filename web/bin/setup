@@ -26,7 +26,20 @@ FileUtils.chdir APP_ROOT do
 
   puts "\n== Preparing local lab and module storage =="
   FileUtils.mkdir_p "storage/labs"
-  FileUtils.mkdir_p "storage/modules"
+
+  modules_root = File.expand_path("../modules", APP_ROOT)
+  FileUtils.mkdir_p modules_root
+  config_root = ENV.fetch("MSF_CFGROOT_CONFIG", File.expand_path("../.work/msf-rpc-config", APP_ROOT))
+  FileUtils.mkdir_p config_root
+  modules_path = File.join(config_root, "modules")
+
+  if File.symlink?(modules_path)
+    raise "Unexpected Metasploit modules symlink: #{modules_path}" unless File.realpath(modules_path) == modules_root
+  elsif File.exist?(modules_path)
+    puts "Existing Metasploit user modules preserved at #{modules_path}"
+  else
+    FileUtils.ln_s modules_root, modules_path
+  end
 
   puts "\n== Removing old logs and tempfiles =="
   system! "bin/rails log:clear tmp:clear"

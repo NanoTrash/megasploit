@@ -59,7 +59,7 @@ Prepare the database and create an administrator. Use a unique password in your 
 ```bash
 export DATABASE_PASSWORD=megasploit
 bin/rails db:prepare
-mkdir -p storage/labs storage/modules
+mkdir -p storage/labs
 ADMIN_EMAIL=admin@example.test ADMIN_PASSWORD='replace-with-a-strong-password' bin/rails db:seed
 ```
 
@@ -120,7 +120,7 @@ Open http://127.0.0.1:3000/session/new and sign in with the administrator create
 | `ALLOW_INSECURE_RPC` | Allows non-loopback plain HTTP only when set to `1` | Disabled; avoid outside an isolated lab |
 | `MEGASPLOIT_CONSOLE_COMMAND` | Command displayed as the lab's msfconsole launcher; use a wrapper that loads the framework and independent modules | `msfconsole` |
 | `MEGASPLOIT_LABS_ROOT` | Allowed root for registered Compose lab directories | `web/storage/labs` |
-| `MEGASPLOIT_MODULES_ROOT` | Independent local module library shown above the framework catalog | `web/storage/modules` |
+| `MEGASPLOIT_MODULES_ROOT` | Independent local module library shown above the framework catalog | Top-level `modules/` in the Megasploit repository |
 | `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | Primary key for encrypted instance tokens | Local-only default outside production; required in production |
 | `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | Rails encryption deterministic key | Local-only default outside production; required in production |
 | `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Salt for Rails key derivation | Local-only default outside production; required in production |
@@ -129,7 +129,7 @@ Administrators can instead open **Settings** and save the endpoint, token, and o
 
 ## Independent local module library
 
-Set `MEGASPLOIT_MODULES_ROOT` to a persistent directory outside the Metasploit git checkout. Use Metasploit's standard user-module layout:
+The top-level tracked `modules/` directory is the canonical source for Megasploit-developed modules. Rails, labs, `msfconsole`, and RPC use those files directly, so a fresh `git clone` restores both modules and laboratories without relying on a framework topic branch or an untracked runtime copy. Use Metasploit's standard user-module layout:
 
 ```text
 modules/
@@ -138,9 +138,9 @@ modules/
 └── post/linux/gather/my_post_module.rb
 ```
 
-Configure Metasploit to load that same directory as a user module path. With `MSF_CFGROOT_CONFIG=/persistent/msf-config`, the conventional shared location is `/persistent/msf-config/modules`; set `MEGASPLOIT_MODULES_ROOT` to that path when starting Rails. Switching, rebasing, or updating the framework checkout does not remove these files.
+`MEGASPLOIT_MODULES_ROOT` defaults to this directory. `bin/setup` also creates an idempotent symlink from `MSF_CFGROOT_CONFIG/modules` to the tracked library, while leaving an existing real modules directory untouched. Database configuration and logs remain outside Git. Framework switching, rebasing, and upstream updates do not change these sources.
 
-`/modules` pins this library under **Your modules**, enriches names/ranks/dates from RPC when available, and removes duplicates from the standard framework results below. Local entries remain listed with filesystem-derived names if RPC is unavailable. Module source editing, synchronization back to a PR branch, and archive packaging are separate Module Workspace milestones; the runtime library is not an automatic two-way git sync.
+`/modules` pins this library under **Your modules**, enriches names/ranks/dates from RPC when available, and removes duplicates from the standard framework results below. Local entries remain listed with filesystem-derived names if RPC is unavailable. Fork topic branches are used only for upstream PR packaging; compare the tracked source with the PR branch manually before publishing. No automatic two-way sync is required.
 
 ## Compose laboratories
 
