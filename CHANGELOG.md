@@ -8,6 +8,7 @@ Checkpoint разработки — 2026-12-03.
 
 ### Added
 
+- Git-backed repository discovery: `labs/<name>/lab.yml` содержит Compose metadata, targets и verification presets. **Labs → Load definitions** добавляет/обновляет их идемпотентно, без запуска containers, удаления targets или потери scope links. Добавлены `lab.yml` для Breeze/FUXA и `lab.yml.example`; инструкции сокращены.
 - Source-controlled `labs/` для Breeze и FUXA: Compose/Dockerfiles, seed/settings, MU helpers, verification `.rc` и текстовые console evidence. Registered labs запускаются прямо из tracked directories; volumes, logs, vendor source archives и runtime-артефакты не включаются. Добавлены пояснения Prepare statuses и разницы Reset & clean / Reset & Stop.
 - **Prepare lab** с persisted `operation_steps`: Compose start, target health wait, listener-port bind checks и container-to-host callback probes через temporary TCP listeners. UI автообновляется во время operation и показывает **Ready for verification** только после всех проверок. Добавлен `compose_service` у LabTarget и **Reset & Stop**.
 - Сохранённые quick verification presets на странице лаборатории: один **Prepare lab** до **Ready for verification**, launcher для `msfconsole`, копируемые `reload_all`/`use`/`set`/`check`/`run` с IP/port текущего target и отдельный короткий patched control. Breeze и FUXA presets заполнены фактически проверенными options.
@@ -20,7 +21,7 @@ Checkpoint разработки — 2026-12-03.
 ### Changed
 
 - `/modules` разделён на **Your modules** и **Metasploit Framework catalog**. Стандартный поиск сохраняется, включая `psexec` и module types `exploit`, `auxiliary`, `post`, `payload`, `encoder`, `nop`, `evasion`.
-- README и roadmap отражают текущий developer-first этап: 2 из 3 модулей MVP, открытые upstream PR #22208/#22219, сопровождение review, Module Workspace, lab archive packaging и последующий третий модуль.
+- README и roadmap отражают текущий developer-first этап: 2 из 3 модулей MVP, открытые upstream PR #22208/#22219, сопровождение review, удобство лабораторий и коротких developer/student workflows.
 - FUXA Lab доступна в UI как Lab 2 с vulnerable, patched и authentication-disabled targets; run evidence сохраняется после Reset & clean.
 - Breeze и FUXA runtime-копии хранятся отдельно от Framework checkout и проверены на чистом `upstream/master` вместе со стандартным `exploit/windows/smb/psexec`.
 
@@ -37,13 +38,14 @@ Checkpoint разработки — 2026-12-03.
 
 ### Verified
 
+- Git-backed discovery: два последовательных **Load definitions** обновили Breeze/FUXA без дубликатов, все scope links сохранены; последующий Prepare для обеих labs снова дал 4/4 checks и Ready.
 - Prepare lab через authenticated UI на Breeze и FUXA: containers и targets healthy, listener ports доступны, reverse/HTTP callbacks из vulnerable containers успешны, temporary listeners закрыты. Negative test с занятым 4447 остановил pipeline до callback; после освобождения Ready восстановлен. Reset & Stop очистил volumes и остановил targets, повторный Prepare снова вернул Ready.
 - Breeze: vulnerable PHP Meterpreter/session evidence, `www-data`, FileDropper cleanup, patched negative control и Reset & clean.
 - FUXA: independent baseline с administrator JWT и harmless marker; vulnerable `check` → `vulnerable`; command shell с `id` → `uid=0(root)` и `pwd` → `/usr/src/app/FUXA/server`; repeat run; patched forced exploit → `no-access` без session; insecure/wrong/unreachable controls.
 - UI runs 14/15/16: FUXA `vulnerable`/`safe`/`safe`; run 17: exploit `completed`, session saved and closed.
 - Restart и Reset & clean через UI: `succeeded`; все три FUXA containers пересозданы, targets восстановлены с ожидаемыми `secureEnabled` значениями.
 - Независимый RPC из чистого upstream checkout загрузил Breeze, FUXA и стандартный `psexec` одновременно.
-- Web CI: **119 RSpec examples, 0 failures**, 94 Ruby files без RuboCop offenses, Brakeman 0 warnings, gem/importmap audits чистые.
+- Web CI: **125 RSpec examples, 0 failures**, 96 Ruby files без RuboCop offenses, Brakeman 0 warnings, gem/importmap audits чистые.
 - FUXA quality gates: Ruby syntax, RuboCop, `msftidy`, `msftidy_docs`, `git diff --check`.
 
 ### Upstream review
@@ -51,4 +53,4 @@ Checkpoint разработки — 2026-12-03.
 - Breeze: открыт [PR #22208](https://github.com/rapid7/metasploit-framework/pull/22208). CodeRabbit требует отдельного triage reason strings для version-based `CheckCode` и `# Research` author role; эти замечания не выдаются за исправленные.
 - FUXA: открыт [PR #22219](https://github.com/rapid7/metasploit-framework/pull/22219). Автор вручную повторил vulnerable check/session, `id`/`pwd`/`whoami` и patched check; description source и screenshot evidence сохранены.
 - Оба PR находятся в review; fork publication и opened PR не означают acceptance или merge.
-- Следующие platform increments: sync/diff в Module Workspace и переносимые lab archive export/import.
+- Следующий platform increment: новые lab templates и удобство developer/student workflows. ZIP export/import заменён более простым Git-backed `lab.yml` discovery; VM Proxmox/SSH и Ansible оставлены только как краткое будущее направление.

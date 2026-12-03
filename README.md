@@ -3,7 +3,7 @@
 Megasploit — рабочее название проекта с двумя самостоятельными, но взаимодополняющими направлениями:
 
 1. **Metasploit Contributions** — исследование публично раскрытых уязвимостей и подготовка качественных Ruby-модулей для включения в официальный репозиторий [Rapid7 Metasploit Framework](https://github.com/rapid7/metasploit-framework).
-2. **Megasploit Web** — developer workbench на Ruby on Rails для аналитика ИБ: создание и учёт Metasploit-модулей, сохранение и быстрое развёртывание лабораторий, vulnerable/patched-тестирование, сбор реальных evidence и подготовка upstream PR.
+2. **Megasploit Web** — lab workbench для разработчика Metasploit-модулей: независимое хранение модулей и `lab.yml`, быстрые Prepare/Stop/Reset, проверка targets и callbacks, готовые настройки для `msfconsole` и сохранение evidence. Платформа убирает рутину вокруг лабораторий, но не заменяет консоль: уязвимость и patched control разработчик всегда проверяет вручную.
 
 Проект создаётся для пользы сообщества ИБ, развития инженерной экспертизы и формирования проверяемого портфолио. Публикация PR не гарантирует merge: решение принимают maintainers Rapid7.
 
@@ -16,9 +16,9 @@ Megasploit — рабочее название проекта с двумя са
 - [Исходные определения лабораторий](labs/README.md) и текстовые console evidence хранятся непосредственно в Git в `labs/`. Registered labs используют эти tracked каталоги; volumes, logs, vendor archives и runtime-артефакты не публикуются.
 - `/modules` содержит независимый раздел **Your modules** над стандартным framework catalog. Локальная библиотека хранится вне Metasploit checkout, поэтому branch switching/rebase/upstream update не удаляет собственные модули.
 - Для каждого собственного модуля обязателен короткий `research/<CVE>-manual-verification.md`: запуск лаборатории в один клик, готовые команды `msfconsole` на странице лаборатории, vulnerable/patched checks, Reset & clean и личный sign-off автора.
-- Проверены реальные Breeze/FUXA workflows, Prepare с reverse/HTTP callback probes, occupied-port negative, Reset & Stop, чистый upstream RPC с независимой библиотекой и стандартным `psexec`, UI runs и dashboard с отдельной БД Metasploit. Web CI: **119 RSpec examples, 0 failures**, RuboCop/Brakeman/dependency audits чистые.
+- Проверены реальные Breeze/FUXA workflows, Prepare с reverse/HTTP callback probes, occupied-port negative, Reset & Stop, чистый upstream RPC с независимой библиотекой и стандартным `psexec`, UI runs и dashboard с отдельной БД Metasploit. Web CI: **125 RSpec examples, 0 failures**, RuboCop/Brakeman/dependency audits чистые.
 
-Следующий development checkpoint: ручная приёмка Prepare lab пользователем, затем archive export/import для лабораторий отдельным этапом. Module Workspace начинается после этих двух lab-фич. Новые pushes и публикации в upstream выполняются только с разрешения пользователя; opened PR не означает acceptance или merge.
+Текущий lab workflow завершён: tracked `lab.yml`, **Load definitions**, **Prepare lab**, quick verification и Reset & Stop. Основной фокус дальше — удобство лабораторий и коротких инструкций для разработчика модулей и студентов, а не замена `msfconsole`. Новые pushes и публикации в upstream выполняются только с разрешения пользователя; opened PR не означает acceptance или merge.
 
 ## С чего начать
 
@@ -48,23 +48,22 @@ Megasploit — рабочее название проекта с двумя са
 - В Rapid7 отправляется завершённый модуль, а не изолированный PoC: код на Ruby, документация, воспроизводимая лаборатория, реальные результаты проверок и чистые `RuboCop`/`msftidy`.
 - Один PR — один модуль, bug fix или связанное логическое изменение. Без массовых и шаблонных PR.
 - Web UI — модульный Rails-монолит с Hotwire, PostgreSQL и фоновыми задачами. Тяжёлая SPA на первом этапе не нужна.
-- Основной канал управления — **Metasploit JSON-RPC через HTTPS**. REST Web Service используется только при необходимости работы с его data models; прямой доступ приложения к базе Metasploit и запуск shell-команд не являются основой интеграции.
-- Выполнение модулей всегда асинхронно, с ограничением scope, проверкой прав, явным подтверждением опасных действий и аудитом.
+- **Metasploit JSON-RPC** используется для live metadata, module catalog и состояния instance, а не как замена привычного `msfconsole`. Проверка модулей выполняется разработчиком вручную в консоли.
+- Операции с лабораториями выполняются фоном: Prepare с health/callback checks, Stop, Restart, Reset & clean и Reset & Stop. Статус и результат сохраняются и не зависят от открытой страницы.
 - Первые исследования ведутся только над публично раскрытыми уязвимостями в изолированной лаборатории. Новые уязвимости проходят coordinated disclosure до публикации кода.
 
 ## Планируемые результаты
 
-- **Track A:** первый полноценный PR с Ruby-модулем и доказательствами тестирования, затем серия полезных контрибуций. Цель — merge, но внешний review не входит в контролируемые сроки.
-- **Track B / v0.1:** аутентификация, dashboard, подключение одного Metasploit instance, поиск модулей и read-only просмотр workspaces/jobs/sessions.
-- **Track B / v0.2:** контролируемый запуск `check`, auxiliary и exploit-модулей в утверждённом scope, отслеживание результатов и аудит.
-- **Track B / v0.3:** runbooks, approval gates, уведомления и ограниченное планирование неразрушающих задач.
-- **Track B / v1.0:** стабильный релиз, hardening, резервное копирование, документация развёртывания и безопасная демонстрация.
+- **Track A:** PR с Ruby-модулем и доказательствами тестирования, затем серия полезных контрибуций. Цель — merge, но внешний review не входит в контролируемые сроки.
+- **Track B / beta MVP:** независимая библиотека модулей, source-controlled лаборатории, Load definitions, Prepare с явным статусом, quick presets и evidence. Этот этап реализован и проверен на Breeze/FUXA.
+- **Дальше:** больше удобных лабораторий и коротких сценариев для разработчика и студентов, затем третий модуль после triage текущих review.
+- **Возможное будущее:** VM-лаборатории через Proxmox и SSH, с Ansible для provisioning — только под конкретную учебную среду, без превращения Megasploit в BAS или замену `msfconsole`.
 
 ## Ближайшие действия
 
 1. Сопровождать [PR #22208](https://github.com/rapid7/metasploit-framework/pull/22208) и [PR #22219](https://github.com/rapid7/metasploit-framework/pull/22219): проверить GitHub Actions, обработать CodeRabbit/reviewer feedback и при необходимости обновить evidence.
-2. После ручной приёмки Prepare lab пользователем реализовать переносимые archive export/import для лабораторий; до отдельного sign-off эта фича не начинается.
-3. Затем развивать Module Workspace: scaffold, diff между PR source и runtime-копией, sync, quality gates и PR packaging; после triage текущих review перейти к третьему модулю MVP.
+2. Использовать Git-backed lab discovery: `lab.yml` в `labs/` загружается кнопкой **Load definitions** без ZIP, дубликатов и запуска containers.
+3. Дальше развивать удобство лабораторий и короткие developer/student workflows; после triage текущих review перейти к третьему модулю MVP.
 
 Полный список задач и критерии выхода: [дорожная карта](docs/03-roadmap-and-backlog.md).
 

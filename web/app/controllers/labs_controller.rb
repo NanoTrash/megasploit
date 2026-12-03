@@ -3,6 +3,15 @@ class LabsController < ApplicationController
 
   def index
     @labs = Lab.includes(:lab_targets).order(:name)
+    @repository_entries = Labs::Repository.new.available
+  end
+
+  def load_repository
+    result = Labs::Repository.new.load_all
+    notice = "Repository definitions: #{result.created} created, #{result.updated} updated."
+    redirect_to labs_path, notice: notice, alert: result.errors.join(" | ").presence
+  rescue ArgumentError => e
+    redirect_to labs_path, alert: "Could not load repository definitions: #{e.message}"
   end
 
   def show

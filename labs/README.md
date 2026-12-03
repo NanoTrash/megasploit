@@ -1,48 +1,37 @@
 # Лаборатории Megasploit
 
-В этом каталоге хранятся исходные определения лабораторий и текстовые evidence. Это не архивы runtime-состояния: лаборатории можно версионировать, восстанавливать и использовать как основу будущего Export/Import.
+Исходные определения лабораторий и текстовые evidence хранятся здесь в Git. Volumes, базы, logs, Docker images, vendor source archives и production secrets не сохраняются.
 
-## Состав
+## Быстрый старт
 
-- `breeze-cve-2026-3844/` — WordPress/Breeze 2.4.4 vulnerable и 2.4.5 patched, MariaDB, seed script, MU helpers, original PoC/payload files и console evidence.
-- `fuxa-cve-2026-25893/` — official FUXA 1.2.9/1.2.10 images, authentication-disabled negative control, settings, verification resource scripts и console evidence.
+1. Выполните `git clone` или `git pull`.
+2. Откройте **Labs → Labs from this repository → Load definitions**.
+3. Откройте лабораторию и нажмите **Prepare lab**.
+4. Дождитесь **READY FOR VERIFICATION**, затем скопируйте команды из её quick-инструкции.
 
-Зарегистрированные Megasploit labs используют эти tracked каталоги непосредственно. Исходные копии в `.work` сохранены как локальный backup и не входят в Git.
+Load definitions добавляет и обновляет `lab.yml` без запуска контейнеров, дубликатов и удаления targets или scope links.
 
-## Что не хранится в репозитории
+## Добавить свою лабораторию
 
-- named volumes, базы и WordPress/FUXA appdata;
-- container logs и runtime-артефакты после эксплуатации;
-- Docker images и vendor source archives;
-- зависимости, кеши и временные listeners;
-- production credentials и секреты вне публичных lab-only examples.
+1. Создайте `labs/<short-name>/`.
+2. Добавьте Compose files и `lab.yml` по примеру [lab.yml.example](lab.yml.example).
+3. Укажите `compose_service` у vulnerable target для callback check.
+4. Нажмите **Load definitions** в UI.
 
-`settings.js` и WordPress credentials относятся только к локальным лабораториям. Они не предназначены для реальных установок.
+Обязательные поля: `name`, `project_name`, `compose_files`, `targets`. Остальные — `description`, `services`, `exploit_stop_services`, `verification`. Рабочие примеры: [Breeze](breeze-cve-2026-3844/lab.yml) и [FUXA](fuxa-cve-2026-25893/lab.yml).
 
-## Prepare и статусы
+## Статусы и cleanup
 
-**Prepare lab** запускает containers, ждёт targets, проверяет listener ports и container-to-host callback. Крупная **Lab status** панель сразу под header показывает:
+- **PREPARING LAB** — идут проверки, показан прогресс N/4.
+- **READY FOR VERIFICATION** — targets и callbacks готовы.
+- **PREPARATION FAILED** — ошибка указана на панели.
+- **PREPARE REQUIRED** — containers могут работать, но последний start/reset ещё не проверен. Это не stopped.
+- **Reset & clean** — пересоздаёт и оставляет lab запущенной.
+- **Reset & Stop** — пересоздаёт clean volumes и останавливает всё.
+- **Stop** — только останавливает, данные сохраняются.
 
-- **PREPARING LAB** — операция идёт, указан текущий шаг и прогресс N/4;
-- **READY FOR VERIFICATION** — все targets и callbacks проверены, можно открывать `msfconsole`;
-- **PREPARATION FAILED** — конкретная ошибка и повторный запуск;
-- **CLEAN & STOPPED / LAB STOPPED** — лаборатория остановлена;
-- **PREPARE REQUIRED** — containers могут работать, но последний start/reset ещё не прошёл health и callback checks. Это не означает stopped.
-
-Уход со страницы или закрытие вкладки не отменяет background operation. При возвращении отображается сохранённый актуальный статус.
-
-## Reset & clean против Reset & Stop
-
-**Reset & clean** удаляет containers и named volumes, пересоздаёт лабораторию и оставляет vulnerable/patched работающими. Helper services, например Breeze `payload`, затем останавливаются, чтобы Metasploit мог занять callback-порты.
-
-**Reset & Stop** выполняет ту же очистку, а затем останавливает весь Compose project. Все targets становятся недоступными, но при следующем Prepare будут использованы уже чистые volumes.
-
-Обычный **Stop** не очищает данные: containers и volumes сохраняются для продолжения позже.
+Уход со страницы не отменяет background operation.
 
 ## Evidence
 
-Текстовые `evidence/*.txt` содержат реальные console output или явно обозначенные sanitized excerpts. JWT и production secrets не включаются. Старые evidence могут использовать другие LPORT и содержать ошибки первичной настройки handler; это сохранённая история проверок, а не текущий preset. Актуальные команды всегда находятся на странице лаборатории в Megasploit UI.
-
-Screenshot evidence находится в `research/evidence/`. В Metasploit PR topic branches такие файлы не копируются.
-
-Export/Import как отдельный UI workflow пока не реализован и не начинается без подтверждения пользователя.
+`evidence/*.txt` содержит реальные или явно обозначенные sanitized console excerpts. Старые ports и ошибки настройки сохранены как история; актуальные команды находятся в UI. Screenshots находятся в `research/evidence/`.

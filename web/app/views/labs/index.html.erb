@@ -9,6 +9,43 @@
   <%= link_to "Register lab", new_lab_path, class: "btn-primary" %>
 </div>
 
+<section class="panel mt-6 border-cyan-400/25 p-5 sm:p-6">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <p class="eyebrow">Git-backed laboratories</p>
+      <h2 class="mt-2 text-xl font-bold text-white">Labs from this repository</h2>
+      <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Load <code>lab.yml</code> definitions after a clone or pull. This updates labs and targets without starting containers or deleting existing targets and scope links.</p>
+    </div>
+    <%= button_to "Load definitions", load_repository_labs_path, disabled: @repository_entries.empty?, class: "btn-primary shrink-0" %>
+  </div>
+  <% if @repository_entries.any? %>
+    <div class="mt-5 divide-y divide-white/5 rounded-xl border border-white/10">
+      <% @repository_entries.each do |entry| %>
+        <div class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <h3 class="font-semibold text-white"><%= entry.name %></h3>
+            <p class="mt-1 break-all font-mono text-xs text-slate-500"><%= entry.project_name || File.basename(entry.directory) %></p>
+            <% if entry.error %>
+              <p class="mt-2 text-sm text-rose-200"><%= entry.error %></p>
+            <% end %>
+          </div>
+          <% if entry.error %>
+            <span class="text-xs font-semibold text-rose-300">Invalid definition</span>
+          <% elsif entry.lab %>
+            <span class="text-xs font-semibold text-emerald-300">Registered · update available</span>
+          <% else %>
+            <span class="text-xs font-semibold text-cyan-300">New lab</span>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-5 text-sm text-slate-400">Add a <code>lab.yml</code> file inside <code>labs/&lt;lab-name&gt;/</code> and it will appear here.</p>
+  <% end %>
+</section>
+
+<h2 class="mt-8 text-xl font-bold text-white">Registered labs</h2>
+
 <% if @labs.any? %>
   <div class="mt-6 grid gap-5 xl:grid-cols-2">
     <% @labs.each do |lab| %>
@@ -39,7 +76,7 @@
 <% else %>
   <section class="panel mt-6 px-6 py-16 text-center">
     <h2 class="text-lg font-semibold text-slate-200">No saved laboratories</h2>
-    <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">Register an existing Compose lab now. Packaging/import archives and shared templates are the next extension of this workflow.</p>
+    <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">Load a repository definition above or register an existing Compose lab manually.</p>
     <%= link_to "Register the first lab", new_lab_path, class: "btn-primary mt-5" %>
   </section>
 <% end %>

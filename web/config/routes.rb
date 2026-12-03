@@ -5,6 +5,9 @@ Rails.application.routes.draw do
   resources :modules, only: [ :index ]
   resources :runs, only: [ :index, :show, :new, :create ]
   resources :labs do
+    collection do
+      post :load_repository
+    end
     member do
       get :logs
       post :start

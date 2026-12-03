@@ -144,7 +144,7 @@ Configure Metasploit to load that same directory as a user module path. With `MS
 
 ## Compose laboratories
 
-This checkout keeps the Breeze and FUXA source definitions in the tracked top-level `labs/` directory, including their text console evidence. The local configuration uses `MEGASPLOIT_LABS_ROOT=/home/lolkek/git/megasploit/labs`, and registered labs run directly from those directories. Named volumes, logs, vendor archives, and exploit artifacts remain outside Git. See `labs/README.md` for the storage policy and Reset & clean / Reset & Stop semantics.
+This checkout keeps the Breeze and FUXA source definitions in the tracked top-level `labs/` directory, including their text console evidence. The local configuration uses `MEGASPLOIT_LABS_ROOT=/home/lolkek/git/megasploit/labs`, and registered labs run directly from those directories. Each lab has a small `lab.yml` with its Compose metadata, targets, and verification preset. After a clone or pull, open **Labs → Load definitions** to add or update them idempotently without starting containers, creating duplicates, deleting targets, or losing existing scope links. Named volumes, logs, vendor archives, and exploit artifacts remain outside Git. See `labs/README.md` and `labs/lab.yml.example` for the short storage and authoring instructions.
 
 Install Docker Compose v2 with the `docker-compose` executable and ensure the current user can manage the selected lab. Open **Labs → Register lab** and provide:
 
@@ -162,7 +162,7 @@ For manual console verification, open **Edit lab → Quick msfconsole verificati
 
 Set `MEGASPLOIT_CONSOLE_COMMAND` to a local wrapper that starts the intended development checkout with the independent module library configured. It is displayed for the analyst to copy, not executed by Rails. Do not store credentials in preset options.
 
-The current implementation registers a lab in place; it does not copy or package the directory. Archive import/export and shared templates are the next storage steps.
+The current implementation registers a lab in place and loads `lab.yml` definitions directly from the repository. ZIP archive import/export is not used for this workflow; `labs/lab.yml.example` is the shared starting template.
 
 ## Verification
 
@@ -216,6 +216,6 @@ spec/
 - Target scopes have no edit/disable UI and are visible to all operators. Per-scope membership is a later milestone.
 - Timeout/unknown runs are recorded but not automatically reconciled. Do not retry a check or exploit blindly after an uncertain RPC result.
 - RPC tokens can be encrypted in PostgreSQL or supplied through the environment. External secret-manager integration and encryption-key rotation/recovery runbooks are later milestones.
-- Labs currently reference an existing directory in place. Archive import/export, shared templates, and one-click module+target verification are not implemented yet.
+- Labs reference an existing directory in place and discover `lab.yml` definitions from it. ZIP archive import/export and one-click module+target verification are not implemented; repository definitions and Prepare are used instead.
 - Dashboard data is fetched synchronously. Lab pages refresh automatically only while an operation is running; run pages still require a manual refresh. Turbo Streams and reconciliation are later improvements.
 - Production deployment, retention, backup/restore, and accessibility hardening are not complete.

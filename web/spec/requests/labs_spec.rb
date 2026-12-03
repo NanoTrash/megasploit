@@ -245,6 +245,37 @@ RSpec.describe "Labs" do
     expect(lab.operation_state).to eq("running")
   end
 
+  it "discovers and loads repository definitions without duplicates or container operations" do
+    File.write(File.join(@directory, "lab.yml"), <<~YAML)
+      name: Repository Breeze
+      project_name: repository-breeze
+      compose_files:
+        - docker-compose.yml
+      targets:
+        - name: Vulnerable
+          host: 127.0.0.1
+          port: 8081
+          purpose: vulnerable
+          compose_service: vuln
+    YAML
+
+    get labs_path
+    expect(response.body).to include("Labs from this repository")
+    expect(response.body).to include("Repository Breeze")
+
+    expect {
+      post load_repository_labs_path
+    }.to change(Lab, :count).by(1)
+
+    lab = Lab.find_by!(project_name: "repository-breeze")
+    expect(lab.operation_state).to eq("idle")
+    expect(lab.lab_targets.first.compose_service).to eq("vuln")
+
+    expect {
+      post load_repository_labs_path
+    }.not_to change(Lab, :count)
+  end
+
   it "requires authentication" do
     delete session_path
     get labs_path

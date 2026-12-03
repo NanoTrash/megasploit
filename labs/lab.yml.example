@@ -1,0 +1,37 @@
+name: CVE-YYYY-NNNN Product
+description: Short vulnerable and patched environment description.
+project_name: cve-yyyy-nnnn-lab
+compose_files:
+  - docker-compose.yml
+services:
+  - vulnerable
+  - patched
+exploit_stop_services: []
+verification:
+  module: exploit/linux/http/example_module
+  action: exploit
+  options:
+    PAYLOAD: cmd/unix/reverse_bash
+    LHOST: 169.254.1.2
+    LPORT: 4447
+    ReverseListenerBindAddress: 0.0.0.0
+    TARGETURI: /
+    VERBOSE: true
+    AutoCheck: true
+targets:
+  - name: Vulnerable
+    host: 127.0.0.1
+    port: 18081
+    scheme: http
+    purpose: vulnerable
+    expected_version: "1.0"
+    health_path: /
+    compose_service: vulnerable
+  - name: Patched
+    host: 127.0.0.1
+    port: 18082
+    scheme: http
+    purpose: patched
+    expected_version: "1.1"
+    health_path: /
+    compose_service: patched
