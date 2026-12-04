@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+SOURCE_ROOT="$ROOT_DIR/../metasploit-framework"
+LOCAL_RUBY_BIN="$ROOT_DIR/.work/ruby-3.4.13/bin"
+LOCAL_RUBY_LIB="$ROOT_DIR/.work/build-deps/sysroot/usr/lib/x86_64-linux-gnu"
+
+export MSF_CFGROOT_CONFIG="${MSF_CFGROOT_CONFIG:-$ROOT_DIR/.work/msf-rpc-config}"
+export MSF_DATABASE_CONFIG="${MSF_DATABASE_CONFIG:-$MSF_CFGROOT_CONFIG/database.yml}"
+
+if [[ ! -e "$MSF_CFGROOT_CONFIG/modules" ]]; then
+  printf 'Megasploit modules are not configured. Run %s first.\n' "$ROOT_DIR/deploy/megasploit" >&2
+  exit 1
+fi
+
+if [[ -z "${METASPLOIT_ROOT:-}" && -x "$SOURCE_ROOT/msfconsole" ]]; then
+  METASPLOIT_ROOT="$SOURCE_ROOT"
+fi
+
+if [[ -n "${METASPLOIT_ROOT:-}" ]]; then
+  if [[ ! -x "$METASPLOIT_ROOT/msfconsole" ]]; then
+    printf 'msfconsole is not executable in %s\n' "$METASPLOIT_ROOT" >&2
+    exit 1
+  fi
+  if [[ "$METASPLOIT_ROOT" == "$SOURCE_ROOT" && -x "$LOCAL_RUBY_BIN/ruby" ]]; then
+    export PATH="$LOCAL_RUBY_BIN:$PATH"
+    export LD_LIBRARY_PATH="$LOCAL_RUBY_LIB:${LD_LIBRARY_PATH:-}"
+  fi
+  cd "$METASPLOIT_ROOT"
+  exec ./msfconsole "$@"
+fi
+
+exec msfconsole "$@"

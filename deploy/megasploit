@@ -1,0 +1,718 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+umask 077
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+WEB_DIR="$ROOT_DIR/web"
+MODULES_DIR="$ROOT_DIR/modules"
+LABS_DIR="$ROOT_DIR/labs"
+RUNTIME_DIR="${MEGASPLOIT_DEPLOY_RUNTIME_DIR:-$ROOT_DIR/.work/easy-deploy}"
+MSF_CFGROOT_CONFIG="${MSF_CFGROOT_CONFIG:-$ROOT_DIR/.work/msf-rpc-config}"
+WEB_PID_FILE="$RUNTIME_DIR/web.pid"
+RPC_PID_FILE="$RUNTIME_DIR/rpc.pid"
+WEB_LOG_FILE="$RUNTIME_DIR/web.log"
+RPC_LOG_FILE="$RUNTIME_DIR/rpc.log"
+
+RUBY_BIN="${RUBY_BIN:-ruby}"
+BUNDLE_BIN="${BUNDLE_BIN:-bundle}"
+CURL_BIN="${CURL_BIN:-curl}"
+RAILS_BIN="${RAILS_BIN:-$WEB_DIR/bin/rails}"
+METASPLOIT_ROOT="${METASPLOIT_ROOT:-}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-megasploit-postgres}"
+POSTGRES_IMAGE="${POSTGRES_IMAGE:-docker.io/library/postgres:17.11}"
+DATABASE_HOST="127.0.0.1"
+DATABASE_PORT="${DATABASE_PORT:-55432}"
+DATABASE_USERNAME="${DATABASE_USERNAME:-megasploit}"
+DATABASE_PASSWORD="${DATABASE_PASSWORD:-megasploit}"
+DATABASE_NAME="megasploit_development"
+MSF_DATABASE_NAME="msf"
+WEB_HOST="127.0.0.1"
+WEB_PORT="3000"
+WEB_URL="http://127.0.0.1:3000"
+RPC_HOST="127.0.0.1"
+RPC_PORT="8083"
+RPC_URL="http://127.0.0.1:8083/api/v1/json-rpc"
+STARTUP_TIMEOUT="${STARTUP_TIMEOUT:-90}"
+LOG_LINES="${LOG_LINES:-100}"
+
+CONTAINER_BIN="${CONTAINER_BIN:-}"
+MSF_ROOT=""
+MSF_RUBY_BIN_DIR=""
+MSF_LD_LIBRARY_PATH=""
+RPC_TOKEN=""
+RPC_BASE_URL=""
+
+export RAILS_ENV=development
+export DATABASE_HOST DATABASE_PORT DATABASE_USERNAME DATABASE_PASSWORD
+
+log() {
+  printf '[megasploit] %s\n' "$*"
+}
+
+warn() {
+  printf '[megasploit] WARNING: %s\n' "$*" >&2
+}
+
+die() {
+  printf '[megasploit] ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage: deploy/megasploit [command]
+
+Commands:
+  start              Prepare and start PostgreSQL, Metasploit JSON-RPC, and Web UI (default)
+  stop               Stop only Web UI and JSON-RPC processes started by this script
+  restart            Restart managed Web UI and JSON-RPC processes
+  status             Show PostgreSQL, JSON-RPC, and Web UI status
+  logs [web|rpc]     Show the last 100 service log lines
+  help               Show this help
+
+The deployment is local-only: Web UI listens on 127.0.0.1:3000 and JSON-RPC on
+127.0.0.1:8083. Existing data, healthy services, and saved RPC credentials are
+preserved. No database reset or lab container operation is performed.
+
+Optional environment variables:
+  DATABASE_PASSWORD       PostgreSQL password for the local development database
+  DATABASE_PORT           PostgreSQL host port (default: 55432)
+  DATABASE_USERNAME       PostgreSQL user (default: megasploit)
+  ADMIN_EMAIL             Administrator email for the first deployment
+  ADMIN_PASSWORD          Administrator password for the first deployment
+  METASPLOIT_ROOT         Metasploit source or installation directory
+  MSF_CFGROOT_CONFIG      Metasploit runtime configuration directory
+  POSTGRES_CONTAINER      Dedicated PostgreSQL container name
+  POSTGRES_IMAGE          PostgreSQL container image
+  STARTUP_TIMEOUT         Service startup timeout in seconds (default: 90)
+
+If ADMIN_PASSWORD is omitted on a new installation, a unique password is
+printed once. Metasploit, Docker Compose, and a container runtime (Podman or
+Docker) must already be installed; missing web Ruby gems are installed with
+Bundler. For rootless Podman, the launcher starts the user API socket needed by
+Compose laboratories.
+USAGE
+}
+
+ensure_runtime() {
+  mkdir -p "$RUNTIME_DIR"
+}
+
+rails_runner() {
+  (cd "$WEB_DIR" && "$RAILS_BIN" runner "$1")
+}
+
+select_container_runtime() {
+  if [[ -n "$CONTAINER_BIN" ]]; then
+    command -v "$CONTAINER_BIN" >/dev/null 2>&1 || die "Container runtime not found: $CONTAINER_BIN"
+    return
+  fi
+
+  if command -v podman >/dev/null 2>&1; then
+    CONTAINER_BIN="$(command -v podman)"
+  elif command -v docker >/dev/null 2>&1; then
+    CONTAINER_BIN="$(command -v docker)"
+  else
+    die "Install Podman or Docker before starting Megasploit"
+  fi
+}
+
+ensure_prerequisites() {
+  [[ -x "$RAILS_BIN" ]] || die "Rails launcher is missing or not executable: $RAILS_BIN"
+  [[ -d "$MODULES_DIR" ]] || die "Module library is missing: $MODULES_DIR"
+  [[ -d "$LABS_DIR" ]] || die "Laboratory definitions are missing: $LABS_DIR"
+
+  local command_name
+  for command_name in "$RUBY_BIN" "$BUNDLE_BIN" "$CURL_BIN" docker-compose nohup tail readlink; do
+    command -v "$command_name" >/dev/null 2>&1 || die "Required command is missing: $command_name"
+  done
+
+  select_container_runtime
+}
+
+container_exists() {
+  "$CONTAINER_BIN" inspect "$POSTGRES_CONTAINER" >/dev/null 2>&1
+}
+
+container_running() {
+  [[ "$("$CONTAINER_BIN" inspect --format '{{.State.Running}}' "$POSTGRES_CONTAINER" 2>/dev/null)" == "true" ]]
+}
+
+start_postgres() {
+  if container_running; then
+    log "PostgreSQL container is already running: $POSTGRES_CONTAINER"
+  elif container_exists; then
+    log "Starting PostgreSQL container: $POSTGRES_CONTAINER"
+    "$CONTAINER_BIN" start "$POSTGRES_CONTAINER" >/dev/null
+  else
+    log "Creating PostgreSQL container: $POSTGRES_CONTAINER"
+    "$CONTAINER_BIN" run -d \
+      --name "$POSTGRES_CONTAINER" \
+      -e POSTGRES_USER="$DATABASE_USERNAME" \
+      -e POSTGRES_PASSWORD="$DATABASE_PASSWORD" \
+      -e POSTGRES_DB="$DATABASE_NAME" \
+      -p "127.0.0.1:$DATABASE_PORT:5432" \
+      "$POSTGRES_IMAGE" >/dev/null
+  fi
+
+  local attempt
+  for ((attempt = 0; attempt < STARTUP_TIMEOUT; attempt++)); do
+    if "$CONTAINER_BIN" exec "$POSTGRES_CONTAINER" pg_isready -U "$DATABASE_USERNAME" -d "$DATABASE_NAME" >/dev/null 2>&1; then
+      log "PostgreSQL is ready on 127.0.0.1:$DATABASE_PORT"
+      return
+    fi
+    sleep 1
+  done
+
+  die "PostgreSQL did not become ready within $STARTUP_TIMEOUT seconds"
+}
+
+container_api_healthy() {
+  local socket="$1"
+  "$CURL_BIN" --silent --fail --output /dev/null --max-time 3 \
+    --unix-socket "$socket" http://d/v1.41/_ping
+}
+
+ensure_container_api() {
+  local runtime_name="${CONTAINER_BIN##*/}"
+  local runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  local default_socket="$runtime_dir/podman/podman.sock"
+  local socket
+
+  case "${DOCKER_HOST:-}" in
+    ""|unix://*) ;;
+    *) die "This local launcher supports only a unix:// DOCKER_HOST for Compose laboratories" ;;
+  esac
+
+  if [[ "$runtime_name" == "podman" ]]; then
+    socket="$default_socket"
+    if [[ "${DOCKER_HOST:-}" == unix://* ]]; then
+      socket="${DOCKER_HOST#unix://}"
+    fi
+    export DOCKER_HOST="unix://$socket"
+
+    if container_api_healthy "$socket"; then
+      log "Docker-compatible API is already available at $DOCKER_HOST"
+      return
+    fi
+
+    [[ "$socket" == "$default_socket" ]] || die "Podman API is unavailable at the custom DOCKER_HOST socket: $socket"
+    command -v systemctl >/dev/null 2>&1 || die "systemctl is required to start the rootless Podman API socket"
+    log "Starting the rootless Podman API socket for Compose laboratories"
+    systemctl --user start podman.socket || die "Could not start podman.socket"
+  else
+    socket="/var/run/docker.sock"
+    if [[ "${DOCKER_HOST:-}" == unix://* ]]; then
+      socket="${DOCKER_HOST#unix://}"
+    fi
+  fi
+
+  local attempt
+  for ((attempt = 0; attempt < STARTUP_TIMEOUT; attempt++)); do
+    if container_api_healthy "$socket"; then
+      log "Docker-compatible API is ready at unix://$socket"
+      return
+    fi
+    sleep 1
+  done
+
+  die "Docker-compatible API did not become available at unix://$socket"
+}
+
+ensure_msf_database() {
+  local exists
+  exists="$("$CONTAINER_BIN" exec "$POSTGRES_CONTAINER" psql \
+    --username="$DATABASE_USERNAME" --dbname=postgres --tuples-only --no-align \
+    --command="SELECT 1 FROM pg_database WHERE datname = '$MSF_DATABASE_NAME'")"
+
+  if [[ "$exists" == "1" ]]; then
+    log "Metasploit database already exists: $MSF_DATABASE_NAME"
+    return
+  fi
+
+  if [[ -n "$exists" ]]; then
+    die "Unexpected response while checking the Metasploit database"
+  fi
+
+  log "Creating Metasploit database: $MSF_DATABASE_NAME"
+  "$CONTAINER_BIN" exec "$POSTGRES_CONTAINER" createdb \
+    --username="$DATABASE_USERNAME" "$MSF_DATABASE_NAME"
+}
+
+prepare_web() {
+  log "Checking Web UI Ruby dependencies"
+  if ! (cd "$WEB_DIR" && "$BUNDLE_BIN" check >/dev/null 2>&1); then
+    (cd "$WEB_DIR" && "$BUNDLE_BIN" install)
+  fi
+
+  log "Preparing the Web UI database"
+  (cd "$WEB_DIR" && "$RAILS_BIN" db:prepare)
+  mkdir -p "$WEB_DIR/storage/labs"
+
+  log "Building Web UI styles"
+  (cd "$WEB_DIR" && "$RAILS_BIN" tailwindcss:build)
+}
+
+ensure_admin() {
+  local admin_count
+  admin_count="$(rails_runner 'print User.where(role: :admin).count')"
+
+  if [[ "$admin_count" =~ ^[1-9][0-9]*$ ]]; then
+    log "Administrator already exists; credentials are unchanged"
+    return
+  fi
+
+  [[ "$admin_count" == "0" ]] || die "Could not determine whether an administrator exists"
+
+  local email="${ADMIN_EMAIL:-admin@example.test}"
+  local password="${ADMIN_PASSWORD:-}"
+  local generated=false
+  if [[ -z "$password" ]]; then
+    password="$("$RUBY_BIN" -rsecurerandom -e 'print SecureRandom.urlsafe_base64(24)')"
+    generated=true
+  fi
+
+  log "Creating the first administrator: $email"
+  (cd "$WEB_DIR" && ADMIN_EMAIL="$email" ADMIN_PASSWORD="$password" "$RAILS_BIN" db:seed)
+  admin_count="$(rails_runner 'print User.where(role: :admin).count')"
+  [[ "$admin_count" =~ ^[1-9][0-9]*$ ]] || die "Administrator creation did not complete"
+
+  if [[ "$generated" == true ]]; then
+    printf '\nAdministrator credentials (shown once):\n  Email:    %s\n  Password: %s\n\n' "$email" "$password"
+  else
+    log "Administrator created with the password supplied through ADMIN_PASSWORD"
+  fi
+}
+
+prepare_msf_config() {
+  mkdir -p "$MSF_CFGROOT_CONFIG"
+
+  local modules_link="$MSF_CFGROOT_CONFIG/modules"
+  if [[ -L "$modules_link" ]]; then
+    [[ "$(readlink -f "$modules_link")" == "$MODULES_DIR" ]] || die "Unexpected Metasploit modules symlink: $modules_link"
+  elif [[ -e "$modules_link" ]]; then
+    log "Preserving the existing Metasploit modules directory: $modules_link"
+  else
+    ln -s "$MODULES_DIR" "$modules_link"
+  fi
+
+  "$RUBY_BIN" -ryaml -e '
+    path, database = ARGV
+    config = {
+      "production" => {
+        "adapter" => "postgresql",
+        "database" => database,
+        "username" => ENV.fetch("DATABASE_USERNAME"),
+        "password" => ENV.fetch("DATABASE_PASSWORD"),
+        "host" => ENV.fetch("DATABASE_HOST"),
+        "port" => ENV.fetch("DATABASE_PORT").to_i
+      }
+    }
+    begin
+      File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+        file.write(YAML.dump(config))
+      end
+    rescue Errno::EEXIST
+    end
+  ' "$MSF_CFGROOT_CONFIG/database.yml" "$MSF_DATABASE_NAME"
+}
+
+prepare_metasploit_bundle() {
+  local root="$1"
+  if ! (cd "$root" && "$BUNDLE_BIN" check >/dev/null 2>&1); then
+    log "Installing Metasploit Ruby dependencies in $root"
+    (cd "$root" && "$BUNDLE_BIN" install)
+  fi
+}
+
+select_metasploit() {
+  local sibling="$ROOT_DIR/../metasploit-framework"
+  local system="/usr/share/metasploit-framework"
+  local candidate
+  local local_ruby_bin="$ROOT_DIR/.work/ruby-3.4.13/bin"
+  local local_ruby_lib="$ROOT_DIR/.work/build-deps/sysroot/usr/lib/x86_64-linux-gnu"
+
+  if [[ -n "$METASPLOIT_ROOT" ]]; then
+    [[ -f "$METASPLOIT_ROOT/msf-json-rpc.ru" ]] || die "msf-json-rpc.ru not found in METASPLOIT_ROOT: $METASPLOIT_ROOT"
+    prepare_metasploit_bundle "$METASPLOIT_ROOT"
+    MSF_ROOT="$(cd "$METASPLOIT_ROOT" && pwd -P)"
+    return
+  fi
+
+  if [[ -f "$sibling/msf-json-rpc.ru" && -x "$local_ruby_bin/ruby" ]]; then
+    if (
+      export PATH="$local_ruby_bin:$PATH"
+      export LD_LIBRARY_PATH="$local_ruby_lib:${LD_LIBRARY_PATH:-}"
+      cd "$sibling" && "$BUNDLE_BIN" check >/dev/null 2>&1
+    ); then
+      MSF_ROOT="$(cd "$sibling" && pwd -P)"
+      MSF_RUBY_BIN_DIR="$local_ruby_bin"
+      MSF_LD_LIBRARY_PATH="$local_ruby_lib"
+      return
+    fi
+  fi
+
+  for candidate in "$sibling" "$system"; do
+    [[ -f "$candidate/msf-json-rpc.ru" ]] || continue
+    if (cd "$candidate" && "$BUNDLE_BIN" check >/dev/null 2>&1); then
+      MSF_ROOT="$(cd "$candidate" && pwd -P)"
+      return
+    fi
+  done
+
+  if [[ -f "$sibling/msf-json-rpc.ru" ]]; then
+    prepare_metasploit_bundle "$sibling"
+    MSF_ROOT="$(cd "$sibling" && pwd -P)"
+    return
+  fi
+
+  die "Metasploit is not available. Install it or set METASPLOIT_ROOT to a directory containing msf-json-rpc.ru"
+}
+
+configure_rpc() {
+  local generated_token
+  local config
+  generated_token="$("$RUBY_BIN" -rsecurerandom -e 'print SecureRandom.hex(32)')"
+
+  config="$(NEW_RPC_TOKEN="$generated_token" rails_runner '
+    instance = MsfInstance.current
+    if instance.nil?
+      instance = MsfInstance.new(
+        name: "Local Metasploit",
+        base_url: "http://127.0.0.1:8083/api/v1/json-rpc",
+        api_token: ENV.fetch("NEW_RPC_TOKEN")
+      )
+      instance.save!
+    end
+    puts instance.base_url
+    print instance.api_token
+  ')"
+
+  [[ "$config" == *$'\n'* ]] || die "Could not read the saved Metasploit RPC configuration"
+  RPC_BASE_URL="${config%%$'\n'*}"
+  RPC_TOKEN="${config#*$'\n'}"
+  [[ -n "$RPC_TOKEN" ]] || die "The saved Metasploit RPC token is empty"
+  [[ "$RPC_BASE_URL" == "$RPC_URL" ]] || die "Saved RPC endpoint is $RPC_BASE_URL; this local launcher supports only $RPC_URL and will not overwrite it"
+}
+
+web_healthy() {
+  "$CURL_BIN" --silent --fail --output /dev/null --max-time 5 "$WEB_URL/"
+}
+
+rpc_version() {
+  rails_runner '
+    client = MsfRpc::Configuration.client
+    client.workspaces
+    print client.version
+  ' 2>/dev/null
+}
+
+rpc_healthy() {
+  rpc_version >/dev/null 2>&1
+}
+
+port_open() {
+  "$RUBY_BIN" -rsocket -rtimeout -e '
+    Timeout.timeout(1) do
+      TCPSocket.open(ARGV.fetch(0), ARGV.fetch(1).to_i) { }
+    end
+  ' "$1" "$2" >/dev/null 2>&1
+}
+
+pid_from() {
+  local file="$1"
+  local pid
+  [[ -r "$file" ]] || return 1
+  IFS= read -r pid < "$file" || return 1
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+  printf '%s\n' "$pid"
+}
+
+pid_running() {
+  kill -0 "$1" 2>/dev/null
+}
+
+managed_process_matches() {
+  local pid="$1"
+  local marker="$2"
+  local command_line
+  command_line="$(ps -p "$pid" -o args= 2>/dev/null)" || return 1
+  [[ "$command_line" == *"$marker"* && ( "$command_line" == *puma* || "$command_line" == *rails* ) ]]
+}
+
+wait_for_web() {
+  local attempt pid
+  for ((attempt = 0; attempt < STARTUP_TIMEOUT; attempt++)); do
+    web_healthy && return 0
+    if pid="$(pid_from "$WEB_PID_FILE")" && ! pid_running "$pid"; then
+      return 1
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+wait_for_rpc() {
+  local attempt pid
+  for ((attempt = 0; attempt < STARTUP_TIMEOUT; attempt++)); do
+    rpc_healthy && return 0
+    if pid="$(pid_from "$RPC_PID_FILE")" && ! pid_running "$pid"; then
+      return 1
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+print_log_excerpt() {
+  local file="$1"
+  if [[ -f "$file" ]]; then
+    tail -n 40 "$file" >&2
+  fi
+}
+
+start_rpc() {
+  ensure_runtime
+
+  if rpc_healthy; then
+    log "Using the healthy Metasploit JSON-RPC already listening on $RPC_URL"
+    return
+  fi
+
+  local pid=""
+  if pid="$(pid_from "$RPC_PID_FILE")" && pid_running "$pid"; then
+    log "Waiting for the managed Metasploit JSON-RPC process: $pid"
+  else
+    rm -f "$RPC_PID_FILE"
+    if port_open "$RPC_HOST" "$RPC_PORT"; then
+      die "Port $RPC_PORT is occupied, but Megasploit cannot use that JSON-RPC service"
+    fi
+
+    log "Starting Metasploit JSON-RPC from $MSF_ROOT"
+    (
+      cd "$MSF_ROOT"
+      if [[ -n "$MSF_RUBY_BIN_DIR" ]]; then
+        export PATH="$MSF_RUBY_BIN_DIR:$PATH"
+        export LD_LIBRARY_PATH="$MSF_LD_LIBRARY_PATH:${LD_LIBRARY_PATH:-}"
+      fi
+      export MSF_CFGROOT_CONFIG
+      export MSF_WS_JSON_RPC_API_TOKEN="$RPC_TOKEN"
+      export MSF_RPC_TOKEN="$RPC_TOKEN"
+      nohup "$BUNDLE_BIN" exec puma msf-json-rpc.ru \
+        --bind "tcp://$RPC_HOST:$RPC_PORT" --environment production start \
+        >>"$RPC_LOG_FILE" 2>&1 </dev/null &
+      echo "$!" >"$RPC_PID_FILE"
+    )
+  fi
+
+  if wait_for_rpc; then
+    log "Metasploit JSON-RPC is ready at $RPC_URL"
+  else
+    print_log_excerpt "$RPC_LOG_FILE"
+    die "Metasploit JSON-RPC failed to start; see $RPC_LOG_FILE"
+  fi
+}
+
+start_web() {
+  ensure_runtime
+
+  if web_healthy; then
+    log "Using the healthy Web UI already listening on $WEB_URL"
+    return
+  fi
+
+  local pid=""
+  if pid="$(pid_from "$WEB_PID_FILE")" && pid_running "$pid"; then
+    log "Waiting for the managed Web UI process: $pid"
+  else
+    rm -f "$WEB_PID_FILE"
+    if port_open "$WEB_HOST" "$WEB_PORT"; then
+      die "Port $WEB_PORT is occupied, but the Megasploit Web UI health check failed"
+    fi
+
+    log "Starting Megasploit Web UI"
+    (
+      cd "$WEB_DIR"
+      export MEGASPLOIT_LABS_ROOT="$LABS_DIR"
+      export MEGASPLOIT_MODULES_ROOT="$MODULES_DIR"
+      export MEGASPLOIT_CONSOLE_COMMAND="$ROOT_DIR/deploy/msfconsole"
+      export MSF_CFGROOT_CONFIG
+      nohup "$RAILS_BIN" server --binding "$WEB_HOST" --port "$WEB_PORT" \
+        >>"$WEB_LOG_FILE" 2>&1 </dev/null &
+      echo "$!" >"$WEB_PID_FILE"
+    )
+  fi
+
+  if wait_for_web; then
+    log "Megasploit Web UI is ready at $WEB_URL"
+  else
+    print_log_excerpt "$WEB_LOG_FILE"
+    die "Megasploit Web UI failed to start; see $WEB_LOG_FILE"
+  fi
+}
+
+verify_stack() {
+  local summary
+  if ! summary="$(rails_runner '
+    result = MsfRpc::Overview.new(MsfRpc::Configuration.client).call
+    abort(result.error || "Metasploit overview failed") unless result.online
+    puts "Metasploit version: #{result.version}"
+    puts "Metasploit workspaces: #{result.workspace_count}"
+    puts "Recent modules available: #{result.recent_modules.size}"
+  ' 2>&1)"; then
+    printf '%s\n' "$summary" >&2
+    die "The Web UI cannot load the complete Metasploit dashboard"
+  fi
+
+  while IFS= read -r line; do
+    log "$line"
+  done <<< "$summary"
+}
+
+start_all() {
+  ensure_runtime
+  ensure_prerequisites
+  select_metasploit
+  start_postgres
+  ensure_container_api
+  ensure_msf_database
+  prepare_web
+  ensure_admin
+  prepare_msf_config
+  configure_rpc
+  start_rpc
+  start_web
+  verify_stack
+
+  printf '\nMegasploit is ready:\n  Dashboard: %s/dashboard\n  Sign in:   %s/session/new\n  Status:    %s status\n\n' \
+    "$WEB_URL" "$WEB_URL" "$ROOT_DIR/deploy/megasploit"
+}
+
+status_all() {
+  local result=0
+  local version
+
+  if select_container_runtime >/dev/null 2>&1 && container_running; then
+    log "PostgreSQL: running in $POSTGRES_CONTAINER"
+  else
+    log "PostgreSQL: not running"
+    result=1
+  fi
+
+  if version="$(rpc_version)"; then
+    log "Metasploit JSON-RPC: online, version $version"
+  else
+    log "Metasploit JSON-RPC: offline"
+    result=1
+  fi
+
+  if web_healthy; then
+    log "Web UI: online at $WEB_URL"
+  else
+    log "Web UI: offline"
+    result=1
+  fi
+
+  return "$result"
+}
+
+stop_service() {
+  local name="$1"
+  local file="$2"
+  local marker="$3"
+  local pid=""
+
+  if ! pid="$(pid_from "$file")"; then
+    rm -f "$file"
+    log "$name: no managed process"
+    return
+  fi
+
+  if ! pid_running "$pid"; then
+    rm -f "$file"
+    log "$name: removed a stale PID file"
+    return
+  fi
+
+  if ! managed_process_matches "$pid" "$marker"; then
+    rm -f "$file"
+    warn "$name: PID $pid now belongs to another process; leaving it untouched"
+    return
+  fi
+
+  log "Stopping $name process $pid"
+  kill -TERM "$pid"
+
+  local attempt
+  for ((attempt = 0; attempt < 25; attempt++)); do
+    if ! pid_running "$pid"; then
+      rm -f "$file"
+      return
+    fi
+    sleep 0.2
+  done
+
+  warn "$name process $pid did not stop after SIGTERM; sending SIGKILL"
+  kill -KILL "$pid"
+  rm -f "$file"
+}
+
+stop_all() {
+  stop_service "Web UI" "$WEB_PID_FILE" "127.0.0.1:$WEB_PORT"
+  stop_service "Metasploit JSON-RPC" "$RPC_PID_FILE" "127.0.0.1:$RPC_PORT"
+  log "PostgreSQL and all unmanaged processes are left running"
+}
+
+show_logs() {
+  local service="${1:-}"
+  local file
+
+  case "$service" in
+    web) file="$WEB_LOG_FILE" ;;
+    rpc) file="$RPC_LOG_FILE" ;;
+    *) die "Usage: deploy/megasploit logs [web|rpc]" ;;
+  esac
+
+  [[ -f "$file" ]] || die "Log file does not exist: $file"
+  tail -n "$LOG_LINES" "$file"
+}
+
+main() {
+  local command="${1:-start}"
+
+  case "$command" in
+    start)
+      [[ "$#" -le 1 ]] || die "start accepts no arguments"
+      start_all
+      ;;
+    stop)
+      [[ "$#" -le 1 ]] || die "stop accepts no arguments"
+      stop_all
+      ;;
+    restart)
+      [[ "$#" -le 1 ]] || die "restart accepts no arguments"
+      stop_all
+      start_all
+      ;;
+    status)
+      [[ "$#" -le 1 ]] || die "status accepts no arguments"
+      status_all
+      ;;
+    logs)
+      [[ "$#" -le 2 ]] || die "logs accepts only web or rpc"
+      show_logs "${2:-}"
+      ;;
+    help|-h|--help)
+      usage
+      ;;
+    *)
+      usage >&2
+      die "Unknown command: $command"
+      ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
